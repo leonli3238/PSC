@@ -54,7 +54,7 @@ J.~Imola, T.~Murakami, and K.~Chaudhuri, ``Communication-efficient triangle
 \bibitem{guo2025nam}
 J.~Guo, Y.~Zhou, G.~Luo, C.~Li, and Y.~Hu, ``Locally private subgraph counting
   via noisy adjacency matrix and differential privacy on randomized data,''
-  \emph{arXiv:2507.06508}, 2025.
+  arXiv preprint arXiv:2507.06508, 2025.
 
 \bibitem{zhang2026psc}
 Y.~Zhang, K.~Wang, W.~Ni, Y.~Zhang, and W.~Zhang, ``Agent-based substructure
@@ -64,7 +64,7 @@ Y.~Zhang, K.~Wang, W.~Ni, Y.~Zhang, and W.~Zhang, ``Agent-based substructure
 \bibitem{liu2023lost}
 N.~F. Liu, K.~Lin, J.~Hewitt, A.~Paranjape, M.~Bevilacqua, F.~Petroni, and
   P.~Liang, ``Lost in the middle: How language models use long contexts,''
-  \emph{arXiv:2307.03172}, 2023.
+  \emph{Trans. Assoc. Comput. Linguist.}, vol.~12, pp. 157--173, 2024.
 
 \bibitem{holme2002growing}
 P.~Holme and B.~J. Kim, ``Growing scale-free networks with tunable
@@ -76,11 +76,12 @@ F.~Chung and L.~Lu, ``Connected components in random graphs with given expected
 
 \bibitem{chen2026power}
 X.~Chen and P.~Peng, ``The power of interaction in locally edge-private
-  subgraph counting,'' \emph{arXiv:2611.05038}, 2026.
+  subgraph counting,'' arXiv preprint arXiv:2611.05038, 2026.
 
 \bibitem{hu2024scalable}
 Y.~Hu, R.~Lei, X.~Huang, Z.~Wei, and Y.~Liu, ``Scalable and accurate graph
-  reasoning with {LLM}-based multi-agents,'' \emph{arXiv:2410.05130}, 2024.
+  reasoning with {LLM}-based multi-agents,'' arXiv preprint arXiv:2410.05130,
+  2024.
 
 \bibitem{jagielski2020auditing}
 M.~Jagielski, J.~Ullman, and A.~Oprea, ``Auditing differentially private
@@ -115,21 +116,22 @@ Y.~Wang, Z.~Ding, Y.~Tan, D.~Zhang, and D.~Kifer, ``{DPGen}: Automated program
 A.~Madaan, N.~Tandon, P.~Gupta, S.~Hallinan, L.~Gao, S.~Wiegreffe, U.~Alon,
   N.~Dziri, S.~Prabhumoye, Y.~Yang, S.~Gupta, B.~P. Majumder, K.~Hermann,
   S.~Welleck, A.~Yazdanbakhsh, and P.~Clark, ``Self-refine: Iterative
-  refinement with self-feedback,'' in \emph{Proc. NeurIPS}, 2023.
+  refinement with self-feedback,'' in \emph{Proc. NeurIPS}, 2023, pp.
+  46\,534--46\,594.
 
 \bibitem{shinn2023reflexion}
 N.~Shinn, F.~Cassano, A.~Gopinath, K.~Narasimhan, and S.~Yao, ``Reflexion:
   Language agents with verbal reinforcement learning,'' in \emph{Proc.
-  NeurIPS}, 2023.
+  NeurIPS}, 2023, pp. 8634--8651.
 
 \bibitem{miculicich2025veriguard}
 L.~Miculicich, M.~Parmar, H.~Palangi, K.~D. Dvijotham, M.~Montanari,
   T.~Pfister, and L.~T. Le, ``{VeriGuard}: Enhancing {LLM} agent safety via
-  verified code generation,'' \emph{arXiv:2510.05156}, 2025.
+  verified code generation,'' arXiv preprint arXiv:2510.05156, 2025.
 
 \bibitem{chu2025dpcheatsheet}
 S.-Y. Chu, Y.~Tian, Y.-X. Wang, and H.~Jin, ``{DPCheatSheet}: Using worked and
   erroneous {LLM}-usage examples to scaffold differential privacy
-  implementation,'' \emph{arXiv:2509.12590}, 2025.
+  implementation,'' arXiv preprint arXiv:2509.12590, 2025.
 
 \end{thebibliography}
