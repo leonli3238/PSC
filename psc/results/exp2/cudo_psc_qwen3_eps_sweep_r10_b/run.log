@@ -1,1 +1,3 @@
 2026-11-28 20:04:29,423 WARNING psc.errors: [api_error] dataset=Do task=degree method=PSC run=6 APIConnectionError: Connection error.
+2026-11-28 20:34:20,561 WARNING psc.errors: [api_error] dataset=Do task=2-star method=PSC run=5 APIConnectionError: Connection error.
+2026-11-28 21:06:13,773 WARNING psc.errors: [api_error] dataset=Do task=triangle method=PSC run=6 APIConnectionError: Connection error.

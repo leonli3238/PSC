@@ -1,1 +1,3 @@
 {"time": "2026-11-28T20:04:29.418", "kind": "api_error", "dataset": "Do", "task": "degree", "method": "PSC", "run": 6, "model": "Qwen3-1.7B", "attempt": 1, "elapsed": 2.48, "status": null, "message": "APIConnectionError: Connection error."}
+{"time": "2026-11-28T20:34:20.556", "kind": "api_error", "dataset": "Do", "task": "2-star", "method": "PSC", "run": 5, "model": "Qwen3-1.7B", "attempt": 1, "elapsed": 0.13, "status": null, "message": "APIConnectionError: Connection error."}
+{"time": "2026-11-28T21:06:13.605", "kind": "api_error", "dataset": "Do", "task": "triangle", "method": "PSC", "run": 6, "model": "Qwen3-1.7B", "attempt": 1, "elapsed": 0.25, "status": null, "message": "APIConnectionError: Connection error."}
