@@ -1,0 +1,36 @@
+# Naive (run_naive_llm.py) with Qwen3-8B in THINKING mode, the curator setting of CertiCount's design runs
+# (configs/vllm_qwen3-8b-think_design.toml): temperature 0.6, top_p 0.95, top_k 20, min_p 0 (Qwen3's
+# recommended thinking sampling; greedy decoding is not recommended in thinking mode).
+#
+# Output budget: the server runs with --max-model-len 32768 and the longest Naive prompt (EE, noisy edge list)
+# has 14819 tokens, so 17500 output tokens fit every prompt of CU/Do/ML/CS/EE (PM exceeds 32k anyway).
+# The paper runs add Qwen3's thinking budget (`run_naive_llm.py --max-tokens 17500 --think-budget 13000`):
+# reasoning still open after 13000 tokens (the max_tokens of the CertiCount curator) is halted with the official
+# stop-thinking instruction and the model answers with the remaining 4500 tokens. Without it (or with
+# `--max-tokens context`) 56% of the replies spent the whole context window thinking and gave no answer
+# (results/execution/naive_qwen3-8b-think_r20.truncated-20261128T062433Z).
+# The vLLM server has no reasoning parser: the reply carries <think>...</think> and run_naive_llm.py parses
+# only the text after </think>.
+# Concurrency 20: KV cache 499,808 tokens, one call needs up to prompt + 17500 tokens (more in flight preempts).
+
+provider = "vllm"
+temperature = 0.6
+max_concurrency = 20
+parallel_runs = 20
+stream = false
+max_retries = 4
+retry_backoff = 5.0
+
+[vllm]
+node_model = "Qwen3-8B"
+curator_model = "Qwen3-8B"
+
+[vllm.extra]
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
+max_tokens = 4096
+
+[vllm.curator_extra]
+extra_body = { chat_template_kwargs = { enable_thinking = true }, top_k = 20, min_p = 0.0 }
+temperature = 0.6
+top_p = 0.95
+max_tokens = 17500

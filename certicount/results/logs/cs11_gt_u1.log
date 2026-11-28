@@ -1,0 +1,14 @@
++ ../.venv/bin/python scripts/run_gt_select.py --runs 1000 --workers 64 --eps 2.0 --seed 0 --sim-useless 1 --clip-alpha 5.0 --datasets PM,CU,Do,ML,CS,EE --tasks diamond,tailed-triangle --tag cs11_gt_select_r1000_u1
+PM diamond: design-time choice refused scores [4.8915] runtime [] (4.4s)
+PM tailed-triangle: design-time choice matrix scores [1.463, 0.9732] runtime [1] (8.9s)
+CU diamond: design-time choice refused scores [1.5826] runtime [] (0.4s)
+CU tailed-triangle: design-time choice rows scores [0.6891, 1.332] runtime [0] (0.7s)
+Do diamond: design-time choice refused scores [2.9064] runtime [] (0.4s)
+Do tailed-triangle: design-time choice rows scores [0.7968, 1.1206] runtime [0] (0.9s)
+ML diamond: design-time choice refused scores [3.8242] runtime [] (0.5s)
+ML tailed-triangle: design-time choice refused scores [1.1068, 1.5644] runtime [] (1.0s)
+CS diamond: design-time choice refused scores [3.7165] runtime [] (0.6s)
+CS tailed-triangle: design-time choice matrix scores [1.1286, 0.9976] runtime [1] (1.2s)
+EE diamond: design-time choice refused scores [4.0715] runtime [] (1.0s)
+EE tailed-triangle: design-time choice refused scores [1.3165, 1.1108] runtime [] (1.9s)
+wrote /jizhicfs/leonlanli/work/PSC/certicount/results/execution/cs11_gt_select_r1000_u1

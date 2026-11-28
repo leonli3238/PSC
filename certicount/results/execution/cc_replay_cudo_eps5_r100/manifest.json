@@ -1,0 +1,39 @@
+{
+  "created_utc": "2026-11-28T11:49:52Z",
+  "settings": {
+    "script": "replay_certicount_eps.py",
+    "datasets": [
+      "CU",
+      "Do"
+    ],
+    "tasks": [
+      "degree",
+      "2-star",
+      "3-star",
+      "triangle"
+    ],
+    "eps": [
+      1.0,
+      1.5,
+      2.0,
+      2.5,
+      3.0
+    ],
+    "runs": 100,
+    "seed": 0,
+    "mechanism": "floor_tight",
+    "node_bounds": true,
+    "clip_alpha": 5.0,
+    "source_dirs": {
+      "CU/degree": "cs8_node_v1alt_sim_cudo_3tasks",
+      "CU/2-star": "cs8_node_v1alt_sim_cudo_3tasks",
+      "CU/3-star": "cs8_node_v1alt_sim_cudo_3tasks",
+      "Do/degree": "cs8_node_v1alt_sim_cudo_3tasks",
+      "Do/2-star": "cs8_node_v1alt_sim_cudo_3tasks",
+      "Do/3-star": "cs8_node_v1alt_sim_cudo_3tasks",
+      "CU/triangle": "cs9_node_generic_sim_tri_ow",
+      "Do/triangle": "cs9_node_generic_sim_tri_ow"
+    },
+    "note": "fixed saved program per accepted design; no runtime simulated selection"
+  }
+}

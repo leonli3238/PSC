@@ -1,0 +1,84 @@
+{
+  "useless": 1.0,
+  "cells": [
+    {
+      "dataset": "PM",
+      "task": "diamond",
+      "refused": 14,
+      "no certified candidate": 6
+    },
+    {
+      "dataset": "PM",
+      "task": "tailed-triangle",
+      "re-executed": 5,
+      "refused": 2,
+      "unchanged": 7,
+      "no certified candidate": 6
+    },
+    {
+      "dataset": "CU",
+      "task": "diamond",
+      "no certified candidate": 7,
+      "refused": 13
+    },
+    {
+      "dataset": "CU",
+      "task": "tailed-triangle",
+      "re-executed": 5,
+      "refused": 13,
+      "unchanged": 1,
+      "no certified candidate": 1
+    },
+    {
+      "dataset": "Do",
+      "task": "diamond",
+      "no certified candidate": 10,
+      "refused": 10
+    },
+    {
+      "dataset": "Do",
+      "task": "tailed-triangle",
+      "refused": 14,
+      "unchanged": 2,
+      "no certified candidate": 1,
+      "re-executed": 3
+    },
+    {
+      "dataset": "ML",
+      "task": "diamond",
+      "no certified candidate": 5,
+      "refused": 15
+    },
+    {
+      "dataset": "ML",
+      "task": "tailed-triangle",
+      "refused": 15,
+      "no certified candidate": 5
+    },
+    {
+      "dataset": "CS",
+      "task": "diamond",
+      "no certified candidate": 8,
+      "refused": 12
+    },
+    {
+      "dataset": "CS",
+      "task": "tailed-triangle",
+      "no certified candidate": 3,
+      "unchanged": 12,
+      "re-executed": 5
+    },
+    {
+      "dataset": "EE",
+      "task": "diamond",
+      "refused": 11,
+      "no certified candidate": 9
+    },
+    {
+      "dataset": "EE",
+      "task": "tailed-triangle",
+      "refused": 14,
+      "no certified candidate": 6
+    }
+  ]
+}

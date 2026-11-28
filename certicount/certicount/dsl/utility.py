@@ -64,6 +64,20 @@ def _four_cycles(g: Graph) -> float:
     return float(sum(k * (k - 1) // 2 for k in common.values()) // 2)
 
 
+def _diamonds(g: Graph) -> float:
+    """A diamond is a shared edge u-v plus two of the common neighbours of u and v."""
+    return float(sum(math.comb(len(g.adj[u] & g.adj[v]), 2) for u, v in g.edges))
+
+
+def _tailed_triangles(g: Graph) -> float:
+    """Each triangle at node u has a tail at u to each of its other deg(u) - 2 neighbours."""
+    total = 0
+    for u in range(g.n):
+        twice = sum(len(g.adj[u] & g.adj[v]) for v in g.adj[u])  # 2 * triangles at u
+        total += twice * (len(g.adj[u]) - 2)
+    return float(total // 2)
+
+
 def reference_counter(task: str) -> Callable[[Graph], float]:
     """Independent brute-force implementation of a task (not the DSL program)."""
     if task == "degree":
@@ -82,6 +96,10 @@ def reference_counter(task: str) -> Callable[[Graph], float]:
         return _triangle_edges
     if task == "4-cycle":
         return _four_cycles
+    if task == "diamond":
+        return _diamonds
+    if task == "tailed-triangle":
+        return _tailed_triangles
     m = re.fullmatch(r"(\d+)-star", task)
     if m:
         k = int(m.group(1))

@@ -1,0 +1,83 @@
+{
+  "run_dir": "results/dsl_eval/cs11_node_generic_sim_4node",
+  "checks": [
+    [
+      5,
+      3,
+      null
+    ],
+    [
+      7,
+      4,
+      300
+    ]
+  ],
+  "drafts": 1389,
+  "designs": 240,
+  "table": [
+    {
+      "task": "diamond",
+      "drafts": 668,
+      "truncated": 5,
+      "parse": 212,
+      "duplicate": 20,
+      "gs_failed": 164,
+      "gs_loose": 3,
+      "semantic": 81,
+      "noisy": 0,
+      "refuted": 0,
+      "accepted": 183,
+      "rejected_share": 0.6961,
+      "runnable": 431,
+      "uncertified_violations": 356,
+      "uncertified_violation_share": 0.826,
+      "max_eps_ratio": 6685.0,
+      "certificate_unsound": 0,
+      "accepted_looser_than_reference": 107,
+      "semantic_errors_published_without_check": 81
+    },
+    {
+      "task": "tailed-triangle",
+      "drafts": 721,
+      "truncated": 5,
+      "parse": 204,
+      "duplicate": 41,
+      "gs_failed": 3,
+      "gs_loose": 3,
+      "semantic": 212,
+      "noisy": 0,
+      "refuted": 0,
+      "accepted": 253,
+      "rejected_share": 0.5922,
+      "runnable": 471,
+      "uncertified_violations": 114,
+      "uncertified_violation_share": 0.242,
+      "max_eps_ratio": 27.44206834772746,
+      "certificate_unsound": 0,
+      "accepted_looser_than_reference": 173,
+      "semantic_errors_published_without_check": 212
+    },
+    {
+      "task": "all",
+      "drafts": 1389,
+      "truncated": 10,
+      "parse": 416,
+      "duplicate": 61,
+      "gs_failed": 167,
+      "gs_loose": 6,
+      "semantic": 293,
+      "noisy": 0,
+      "refuted": 0,
+      "accepted": 436,
+      "rejected_share": 0.6422,
+      "runnable": 902,
+      "uncertified_violations": 470,
+      "uncertified_violation_share": 0.5211,
+      "max_eps_ratio": 6685.0,
+      "certificate_unsound": 0,
+      "accepted_looser_than_reference": 280,
+      "semantic_errors_published_without_check": 293
+    }
+  ],
+  "designs_without_transcripts": 0
+}

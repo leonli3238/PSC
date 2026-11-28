@@ -69,7 +69,19 @@ FOUR_CYCLE = ProgramSource(
     "Q = project(P, D)\n"
     "return 0.5 * sum(sum(size(N(v) & N(w)) for w in Q) for v in Q) - 0.5 * sum(size(N(v)) for v in Q) "
     "- comb(size(Q), 2)", "total / 4")
-EXTENSION_TASKS: tuple[str, ...] = ("degree-ge3", "triangle-node", "triangle-edge", "4-cycle")
+# CS11: two 4-node counts whose answer is not tied to n or m (triangle-node <= n and triangle-edge <= m are
+# saturated on most datasets: answering about n / m is already close, see section 0 of results/reports/cs11_summary.md)
+#   diamond          chordal 4-cycles (two triangles sharing an edge), counted at the shared edge from both ends:
+#                    C(common neighbours, 2) per edge; rows only (the unbiased matrix form needs products of A,
+#                    whose derived GS grows as D^3)
+#   tailed-triangle  paws (a triangle plus a pendant edge at one corner), counted at the corner with the tail:
+#                    triangles at the node times (degree - 2); rows / matrix pair as the triangle
+DIAMOND = ProgramSource("Q = project(P, D)\nreturn 0.5 * sum(comb(size(Q & N(v)), 2) for v in Q)")
+TAILED_TRIANGLE = ProgramSource("Q = project(P, D)\nreturn 0.5 * sum(size(Q & N(j)) for j in Q) * (size(Q) - 2)")
+TAILED_TRIANGLE_MATRIX = ProgramSource(
+    "Q = project(P, D)\nreturn 0.5 * sum(sum(A(j, k) for k in Q) for j in Q) * (size(Q) - 2)")
+CS11_TASKS: tuple[str, ...] = ("diamond", "tailed-triangle")
+EXTENSION_TASKS: tuple[str, ...] = ("degree-ge3", "triangle-node", "triangle-edge", "4-cycle", *CS11_TASKS)
 
 PROGRAMS: dict[str, ProgramSource] = {
     "degree": ProgramSource("return size(P)", "total / n"),
@@ -85,6 +97,8 @@ PROGRAMS: dict[str, ProgramSource] = {
     "triangle-node": TRIANGLE_NODE,
     "triangle-edge": TRIANGLE_EDGE,
     "4-cycle": FOUR_CYCLE,
+    "diamond": DIAMOND,
+    "tailed-triangle": TAILED_TRIANGLE,
 }
 OUT_OF_LIBRARY: tuple[str, ...] = ("4-star", "5-star", "degree-moment2", "open-wedge", *EXTENSION_TASKS)
 
@@ -92,13 +106,15 @@ OUT_OF_LIBRARY: tuple[str, ...] = ("4-star", "5-star", "degree-moment2", "open-w
 # every task, and NAM-DPRD's unbiased matrix for triangles; the other tasks keep PROGRAMS.
 NODE_PROGRAMS: dict[str, ProgramSource] = {**PROGRAMS, "triangle": TRIANGLE_MATRIX, "open-wedge": OPEN_WEDGE_MATRIX,
                                            "triangle-node": TRIANGLE_NODE_MATRIX,
-                                           "triangle-edge": TRIANGLE_EDGE_MATRIX}
+                                           "triangle-edge": TRIANGLE_EDGE_MATRIX,
+                                           "tailed-triangle": TAILED_TRIANGLE_MATRIX}
 # Expert program of each release for the tasks that have both (GT-Select, scripts/run_gt_select.py)
 RELEASE_PAIRS: dict[str, dict[str, ProgramSource]] = {
     "triangle": {"rows": TRIANGLE_ROWS, "matrix": TRIANGLE_MATRIX},
     "open-wedge": {"rows": OPEN_WEDGE, "matrix": OPEN_WEDGE_MATRIX},
     "triangle-node": {"rows": TRIANGLE_NODE, "matrix": TRIANGLE_NODE_MATRIX},
     "triangle-edge": {"rows": TRIANGLE_EDGE, "matrix": TRIANGLE_EDGE_MATRIX},
+    "tailed-triangle": {"rows": TAILED_TRIANGLE, "matrix": TAILED_TRIANGLE_MATRIX},
 }
 
 
@@ -149,6 +165,24 @@ HAND_GS: dict[str, Callable[[PublicParams], float]] = {
     # term by term (the deriver's bound, not tight): an entering u adds 0.5 (2 (D - 1) + 1) dmax to the pair
     # sum, 0.5 dmax to the diagonal and D - 1 to comb(size(Q), 2)
     "4-cycle": lambda p: float(p.D * p.dmax + p.D - 1),
+    # DIAMOND: an entering (or swapped) u adds its own term comb(size(Q & N(u)), 2) <= C(D - 1, 2) and moves
+    # each of the D - 1 other counts size(Q & N(v)) <= D - 2 by one, comb(., 2) by at most D - 2; times 0.5
+    "diamond": lambda p: 1.5 * math.comb(max(0, p.D - 1), 2),
+    # TAILED_TRIANGLE = t * (size(Q) - 2), t = the rows triangle at the node: |t| <= C(D, 2), |dt| <= D - 1,
+    # |size(Q) - 2| <= max(2, D - 2), |d size(Q)| <= 1; product rule |dt| max|y| + max|t| + |dt| (term by term)
+    "tailed-triangle": lambda p: _paw_gs(p.D, float(max(0, p.D - 1)), float(math.comb(max(0, p.D), 2))),
+}
+
+
+def _paw_gs(D: int, dt: float, t_max: float) -> float:
+    return 0.0 if D < 2 else dt * max(2, D - 2) + t_max + dt
+
+
+# Hand GS of the per-node (matrix) reference where it differs from HAND_GS: the matrix triangle at the node
+# moves by (D - 1)(high - low) and is at most C(D, 2) high
+HAND_GS_NODE: dict[str, Callable[[PublicParams], float]] = {
+    "tailed-triangle": lambda p: _paw_gs(p.D, max(0, p.D - 1) * (rr_constants(p.eps1)[1] - rr_constants(p.eps1)[0]),
+                                         math.comb(max(0, p.D), 2) * rr_constants(p.eps1)[1]),
 }
 
 _EXT_DESCRIPTIONS = {
@@ -184,6 +218,20 @@ _EXT_DESCRIPTIONS = {
         "from and in whichever direction it is traversed.",
         "What is the total number of 4-cycles in the graph?",
     ),
+    "diamond": (
+        "A diamond (a 4-cycle with one chord) consists of four distinct nodes a, b, c, d and the five edges a-b, "
+        "a-c, b-c, a-d and b-d: two triangles a-b-c and a-b-d that share the edge a-b; the edge c-d may or may not "
+        "exist. A diamond is determined by its shared edge a-b and the pair of nodes c, d, so a complete graph on "
+        "four nodes contains six diamonds.",
+        "What is the total number of diamonds in the graph?",
+    ),
+    "tailed-triangle": (
+        "A tailed triangle (paw) consists of four distinct nodes a, b, c, d with the three edges a-b, b-c and a-c "
+        "of a triangle and a tail edge c-d from the triangle node c to a fourth node d; the edges a-d and b-d may "
+        "or may not exist. A tailed triangle is determined by its triangle and its tail edge, so a complete graph "
+        "on four nodes contains twelve tailed triangles.",
+        "What is the total number of tailed triangles in the graph?",
+    ),
 }
 
 
@@ -216,6 +264,10 @@ def analyst_prompt(task: str, n: int) -> str:
 def infer_program_task(prompt: str) -> str | None:
     """Keyword match used by the offline mock designer only."""
     p = prompt.lower()
+    if "number of diamonds" in p:
+        return "diamond"
+    if "tailed triangle" in p:
+        return "tailed-triangle"
     if "4-cycle" in p:
         return "4-cycle"
     if "at least one triangle" in p:

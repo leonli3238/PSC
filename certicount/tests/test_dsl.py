@@ -106,8 +106,9 @@ def test_node_projector_order_is_uniform_and_independent_of_p():
         assert chi2 < 60  # 23 degrees of freedom: P(chi2 > 60) < 1e-4
 
 
-# the deriver bounds the 4-cycle program term by term (library.HAND_GS): sound, not tight
-LOOSE_BOUND = {"4-cycle"}
+# the deriver bounds the 4-cycle program term by term and the tailed-triangle product t * (size(Q) - 2) by the
+# product rule (library.HAND_GS): sound, not tight
+LOOSE_BOUND = {"4-cycle", "tailed-triangle"}
 
 
 @pytest.mark.parametrize("task", list(PROGRAMS))

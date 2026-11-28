@@ -35,6 +35,7 @@ from .utility import utility_test
 # tasks whose programs must never appear in a prompt (every task with a brute-force counter)
 GUARDED_TASKS: tuple[str, ...] = ("degree", "triangle", "degree-moment2", "open-wedge",
                                   "degree-ge3", "triangle-node", "triangle-edge", "4-cycle",
+                                  "diamond", "tailed-triangle",
                                   *(f"{k}-star" for k in range(2, 9)))
 MAX_MODULE_CHARS = 3000  # all evolvable text together
 _CODE = re.compile(r"```|\breturn\b")

@@ -1,0 +1,7 @@
+started vLLM 8b (pid 1633, log results/logs/cs8_serve_8b.log)
+started vLLM 1.7b (pid 5916, log results/logs/cs8_serve_1.7b.log)
+PSC servers up
+http://127.0.0.1:8003/v1: up, max_model_len 16384
+http://127.0.0.1:8001/v1: up, max_model_len 32768
+89332 MiB, 97871 MiB
+3 MiB, 97871 MiB

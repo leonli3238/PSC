@@ -10,7 +10,7 @@ import pytest
 import certicount  # noqa: F401
 from certicount.dsl.designer import (CHECKLIST, GENERIC, GENERIC_REWRITES, GENERIC_TEMPLATES, design_prompt,
                                      dsl_reference, read_draft)
-from certicount.dsl.library import (EXTENSION_TASKS, HAND_GS, NODE_PROGRAMS, PROGRAMS, RELEASE_PAIRS,
+from certicount.dsl.library import (EXTENSION_TASKS, HAND_GS, HAND_GS_NODE, NODE_PROGRAMS, PROGRAMS, RELEASE_PAIRS,
                                     analyst_prompt, infer_program_task)
 from certicount.dsl.prompt_spec import GUARDED_TASKS, core_leak_check, fragment_instances, given_tasks, load_spec
 from certicount.dsl.sensitivity import PublicParams, derive
@@ -28,9 +28,23 @@ def _tri(g):
             if g.has_edge(t[0], t[1]) and g.has_edge(t[1], t[2]) and g.has_edge(t[0], t[2])]
 
 
+def _def_diamonds(g) -> int:
+    """(shared edge {a, b}, pair {c, d}): a-b, a-c, b-c, a-d, b-d, four distinct nodes."""
+    return sum(1 for a, b in itertools.combinations(range(g.n), 2) if g.has_edge(a, b)
+               for c, d in itertools.combinations([x for x in range(g.n) if x not in (a, b)], 2)
+               if all(g.has_edge(x, y) for x in (a, b) for y in (c, d)))
+
+
+def _def_tailed_triangles(g) -> int:
+    """(triangle {a, b, c}, tail c-d) with d outside the triangle."""
+    return sum(1 for t in _tri(g) for c in t for d in range(g.n) if d not in t and g.has_edge(c, d))
+
+
 def test_counters_equal_definitions():
     for g in random_graphs(40, seed=9, n_range=(4, 9)):
         tris = _tri(g)
+        assert reference_counter("diamond")(g) == _def_diamonds(g)
+        assert reference_counter("tailed-triangle")(g) == _def_tailed_triangles(g)
         assert reference_counter("4-cycle")(g) == _perm_4cycles(g)
         assert reference_counter("triangle-node")(g) == len({v for t in tris for v in t})
         assert reference_counter("triangle-edge")(g) == len({e for a, b, c in tris for e in ((a, b), (b, c), (a, c))})
@@ -39,12 +53,21 @@ def test_counters_equal_definitions():
 
 @pytest.mark.parametrize("task", EXTENSION_TASKS)
 def test_expert_programs_compute_the_task_and_are_certified(task):
-    for prog in {PROGRAMS[task].parse(), NODE_PROGRAMS[task].parse()}:
+    hand_node = HAND_GS_NODE.get(task, HAND_GS[task])
+    for prog, hand in ((PROGRAMS[task].parse(), HAND_GS[task]), (NODE_PROGRAMS[task].parse(), hand_node)):
         assert utility_test(prog, task, count=40).passed
         assert falsifier_feedback(prog) is None
-        for b in (1, 2, 5, 10):
+        for b in (1, 2, 3, 5, 10):
             p = PublicParams(49, D=b, dmax=b, eps1=1.0)
-            assert derive(prog, p).gs == pytest.approx(HAND_GS[task](p))
+            assert derive(prog, p).gs == pytest.approx(hand(p))
+
+
+def test_cs11_tasks_are_not_saturated_on_small_graphs():
+    """diamond / tailed-triangle grow faster than n and m (unlike triangle-node <= n, triangle-edge <= m)."""
+    from certicount.dsl.utility import named_graphs
+    k6 = dict(named_graphs())["a complete graph on 6 nodes"]
+    assert reference_counter("diamond")(k6) == 15 * 6 and reference_counter("tailed-triangle")(k6) == 20 * 3 * 3
+    assert reference_counter("triangle-node")(k6) == k6.n and reference_counter("triangle-edge")(k6) == k6.m
 
 
 def test_release_pairs_read_rows_and_matrix():
