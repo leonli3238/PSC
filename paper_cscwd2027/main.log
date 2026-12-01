@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2026.11.24)  28 NOV 2026 16:02
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2026.11.24)  1 DEC 2026 00:05
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -316,30 +316,31 @@ Package: enumitem 2019/06/20 v3.9 Customized lists
 \enitdp@description=\count291
 )
 \ieeeindent=\skip58
-\c@proposition=\count292
+\c@lemma=\count292
+\c@theorem=\count293
 
 (/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 File: l3backend-pdftex.def 2023-01-16 L3 backend support: PDF output (pdfTeX)
-\l__color_backend_stack_int=\count293
+\l__color_backend_stack_int=\count294
 \l__pdf_internal_box=\box58
 )
 (./main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 68.
-LaTeX Font Info:    ... okay on input line 68.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 68.
-LaTeX Font Info:    ... okay on input line 68.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 68.
-LaTeX Font Info:    ... okay on input line 68.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 68.
-LaTeX Font Info:    ... okay on input line 68.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 68.
-LaTeX Font Info:    ... okay on input line 68.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 68.
-LaTeX Font Info:    ... okay on input line 68.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 68.
-LaTeX Font Info:    ... okay on input line 68.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
 
 -- Lines per column: 56 (exact).
 (/usr/share/texlive/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
@@ -351,14 +352,15 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-\c@lstlisting=\count294
-LaTeX Font Info:    Trying to load font information for U+msa on input line 80.
+\c@lstlisting=\count295
+LaTeX Font Info:    Calculating math sizes for size <11> on input line 69.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 69.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 80.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 69.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd
@@ -367,95 +369,56 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 <figures/CertiCount.png, id=1, 3147.76pt x 1349.04pt>
 File: figures/CertiCount.png Graphic file (type png)
 <use figures/CertiCount.png>
-Package pdftex.def Info: figures/CertiCount.png  used on input line 92.
-(pdftex.def)             Requested size: 490.19843pt x 210.06651pt.
+Package pdftex.def Info: figures/CertiCount.png  used on input line 84.
+(pdftex.def)             Requested size: 505.6778pt x 216.71536pt.
 
-Underfull \hbox (badness 10000) in paragraph at lines 104--105
-[]\OT1/ptm/b/n/10 Invalidated pri-vacy un-der black-box ex-e-cu-tion.
+Underfull \hbox (badness 3333) in paragraph at lines 91--92
+[]\OT1/ptm/m/n/10 Counting small graph sub-struc-tures (de-grees, $\OML/cmm/m/i
+t/10 k$\OT1/ptm/m/n/10 -stars,
  []
 
 
-Underfull \vbox (badness 3701) has occurred while \output is active []
+Underfull \hbox (badness 1502) in paragraph at lines 110--112
+\OT1/ptm/m/n/10 cause one-round RR in-flates mo-tif counts, $\OML/cmm/m/it/10 "
+$\OT1/ptm/m/n/10 -edge LDP
+ []
+
+
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}{/usr/share/texlive/texmf
 -dist/fonts/enc/dvips/base/8r.enc}
 
 
-] [2 <./figures/CertiCount.png>]
-LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 1
-41.
+]
+Underfull \hbox (badness 1533) in paragraph at lines 116--118
+\OT1/ptm/m/n/10 as-sum-ing a sin-gle trusted ex-ecu-tor. Con-versely, it-er-a-t
+ive
+ []
 
-(/usr/share/texlive/texmf-dist/tex/latex/psnfss/ot1pcr.fd
-File: ot1pcr.fd 2001/06/04 font definitions for OT1/pcr.
+[2 <./figures/CertiCount.png (PNG copy)>]
+LaTeX Font Info:    Trying to load font information for OT1+lmtt on input line 
+147.
+
+(/usr/share/texlive/texmf-dist/tex/latex/lm/ot1lmtt.fd
+File: ot1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
-Underfull \hbox (badness 3209) in paragraph at lines 154--156
-\OT1/ptm/m/n/10 end-ing in \OT1/pcr/m/n/10 return expr\OT1/ptm/m/n/10 , plus a 
-post-processing line
- []
-
-LaTeX Font Info:    Trying to load font information for TS1+ptm on input line 1
-61.
-(/usr/share/texlive/texmf-dist/tex/latex/psnfss/ts1ptm.fd
-File: ts1ptm.fd 2001/06/04 font definitions for TS1/ptm.
-)
-Underfull \hbox (badness 10000) in paragraph at lines 180--181
-[]\OT1/ptm/b/n/10 Set Do-main: \OT1/ptm/m/n/10 Each set $\OML/cmm/m/it/10 S$ \O
-T1/ptm/m/n/10 tracks $\OML/cmm/m/it/10 ^^[\OT1/cmr/m/n/10 (\OML/cmm/m/it/10 S\O
-T1/cmr/m/n/10 ) =
- []
-
-
-Underfull \hbox (badness 2818) in paragraph at lines 180--181
-\OT1/cmr/m/n/10 ([]\OML/cmm/m/it/10 ; s[]; \OT1/cmr/m/n/10 ^^A[]\OML/cmm/m/it/1
-0 ; \OT1/cmr/m/n/10 ^^A[])$\OT1/ptm/m/n/10 , where the last three en-tries
- []
-
-[3]
-Underfull \hbox (badness 10000) in paragraph at lines 271--272
-\OT1/ptm/m/n/10 backbone \OT1/ptm/b/n/10 PSC (Qwen3) \OT1/ptm/m/n/10 [7] (\OT1/
-pcr/m/n/10 Qwen3-8B \OT1/ptm/m/n/10 cu-ra-tor,
- []
-
-
-Underfull \hbox (badness 1472) in paragraph at lines 271--272
-\OT1/ptm/m/n/10 queries use a leakage-checked \OT1/ptm/m/it/10 Zero-Shot Syn-ta
-x Prompt
- []
-
-
-Underfull \hbox (badness 5431) in paragraph at lines 278--280
-\OT1/ptm/m/n/10 edges among neigh-bors via $\OML/cmm/m/it/10 N\OT1/cmr/m/n/10 (
-\OMS/cmsy/m/n/10 ^^A\OT1/cmr/m/n/10 )$ \OT1/ptm/m/n/10 or $\OML/cmm/m/it/10 A\O
-T1/cmr/m/n/10 (\OMS/cmsy/m/n/10 ^^A\OML/cmm/m/it/10 ; \OMS/cmsy/m/n/10 ^^A\OT1/
-cmr/m/n/10 )$\OT1/ptm/m/n/10 . On $\OML/cmm/m/it/10 k$\OT1/ptm/m/n/10 -
- []
-
-
-Underfull \hbox (badness 1496) in paragraph at lines 278--280
-\OT1/ptm/m/n/10 stars, \OT1/ptm/m/sc/10 Cer-ti-Count \OT1/ptm/m/n/10 equals \OT
-1/ptm/b/n/10 GT-DSL \OT1/ptm/m/n/10 al-though the LLM
- []
-
-
-Underfull \hbox (badness 3058) in paragraph at lines 278--280
-\OT1/ptm/m/n/10 rarely copies the ex-pert: the $\OT1/cmr/m/n/10 119$ \OT1/ptm/m
-/n/10 ac-cepted 3-star de-
- []
-
-
-Underfull \hbox (badness 4156) in paragraph at lines 278--280
-\OT1/pcr/m/n/10 3)\OT1/ptm/m/n/10 ; oth-ers write, e.g., \OT1/pcr/m/n/10 d = si
-ze(project(P, D))
- []
-
-[4]
-<figures/fig3_diagnostic_repair.pdf, id=38, 245.86455pt x 105.92172pt>
+LaTeX Font Info:    Font shape `OT1/lmtt/bx/n' in size <7> not available
+(Font)              Font shape `OT1/lmtt/b/n' tried instead on input line 160.
+ [3{/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-rmtt.enc}]
+<figures/fig_eps_sweep.pdf, id=42, 516.00781pt x 182.1204pt>
+File: figures/fig_eps_sweep.pdf Graphic file (type pdf)
+<use figures/fig_eps_sweep.pdf>
+Package pdftex.def Info: figures/fig_eps_sweep.pdf  used on input line 268.
+(pdftex.def)             Requested size: 516.0pt x 182.11995pt.
+ [4]
+<figures/fig3_diagnostic_repair.pdf, id=46, 318.02013pt x 183.63806pt>
 File: figures/fig3_diagnostic_repair.pdf Graphic file (type pdf)
 <use figures/fig3_diagnostic_repair.pdf>
 Package pdftex.def Info: figures/fig3_diagnostic_repair.pdf  used on input line
- 347.
-(pdftex.def)             Requested size: 252.0pt x 108.56561pt.
- [5 <./figures/fig3_diagnostic_repair.pdf>] (./main.bbl)
+ 324.
+(pdftex.def)             Requested size: 318.01935pt x 183.6376pt.
+ [5 <./figures/fig_eps_sweep.pdf>] (./main.bbl)
 
 ** Conference Paper **
 Before submitting the final camera ready copy, remember to:
@@ -467,45 +430,48 @@ Before submitting the final camera ready copy, remember to:
  uses only Type 1 fonts and that every step in the generation
  process uses the appropriate paper size.
 
-[6] (./main.aux) ) 
+[6 <./figures/fig3_diagnostic_repair.pdf>] (./main.aux) ) 
 Here is how much of TeX's memory you used:
- 6145 strings out of 478087
- 93073 string characters out of 5842649
- 1896388 words of memory out of 6000000
- 26155 multiletter control sequences out of 15000+600000
- 565534 words of font info for 138 fonts, out of 8000000 for 9000
+ 5875 strings out of 478087
+ 91294 string characters out of 5842649
+ 1893388 words of memory out of 6000000
+ 25887 multiletter control sequences out of 15000+600000
+ 569248 words of font info for 148 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 57i,9n,62p,1726b,1598s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm
-/cmbx10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmex1
-0.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb>
-</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi5.pfb></usr/s
-hare/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi6.pfb></usr/share/te
-xlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/share/texlive/t
-exmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/share/texlive/texmf-di
-st/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/share/texlive/texmf-dist/font
-s/type1/public/amsfonts/cm/cmr10.pfb></usr/share/texlive/texmf-dist/fonts/type1
-/public/amsfonts/cm/cmr5.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/
-amsfonts/cm/cmr7.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts
-/cm/cmr8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9
-.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmss10.pfb><
-/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmss8.pfb></usr/sh
-are/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmssbx10.pfb></usr/share/
-texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texliv
-e/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/share/texlive/texmf
--dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/share/texlive/texmf-dist/f
-onts/type1/public/amsfonts/cm/cmsy8.pfb></usr/share/texlive/texmf-dist/fonts/ty
-pe1/public/amsfonts/cm/cmsy9.pfb></usr/share/texlive/texmf-dist/fonts/type1/pub
-lic/amsfonts/symbols/msbm10.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/
-courier/ucrb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucrr8
-a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/sha
+ 57i,14n,62p,1537b,358s stack positions out of 10000i,1000n,20000p,200000b,200000s
+</usr/share/texlive/te
+xmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></usr/share/texlive/texmf-di
+st/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/share/texlive/texmf-dist/fon
+ts/type1/public/amsfonts/cmextra/cmex7.pfb></usr/share/texlive/texmf-dist/fonts
+/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/texlive/texmf-dist/fonts/type1
+/public/amsfonts/cm/cmmi5.pfb></usr/share/texlive/texmf-dist/fonts/type1/public
+/amsfonts/cm/cmmi6.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfon
+ts/cm/cmmi7.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/c
+mmi8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pf
+b></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr
+/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr5.pfb></usr/share/t
+exlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></usr/share/texlive/t
+exmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb></usr/share/texlive/texmf-dis
+t/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/share/texlive/texmf-dist/fonts/
+type1/public/amsfonts/cm/cmr9.pfb></usr/share/texlive/texmf-dist/fonts/type1/pu
+blic/amsfonts/cm/cmss10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/a
+msfonts/cm/cmss8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts
+/cm/cmsy10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cm
+sy5.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy6.pfb
+></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/
+share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></usr/share/t
+exlive/texmf-dist/fonts/type1/public/lm/lmtcsc10.pfb></usr/share/texlive/texmf-
+dist/fonts/type1/public/lm/lmtk10.pfb></usr/share/texlive/texmf-dist/fonts/type
+1/public/lm/lmtt10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmt
+t8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm1
+0.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/sha
 re/texlive/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/share/texlive/tex
 mf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/t
 ype1/urw/times/utmri8a.pfb>
-Output written on main.pdf (6 pages, 4165025 bytes).
+Output written on main.pdf (6 pages, 2391778 bytes).
 PDF statistics:
- 177 PDF objects out of 1000 (max. 8388607)
- 108 compressed objects within 2 object streams
+ 254 PDF objects out of 1000 (max. 8388607)
+ 135 compressed objects within 2 object streams
  0 named destinations out of 1000 (max. 500000)
- 11 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 16 words of extra memory for PDF output out of 10000 (max. 10000000)
 

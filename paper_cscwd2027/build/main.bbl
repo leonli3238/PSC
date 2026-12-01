@@ -105,11 +105,11 @@ Y.~Wang \emph{et~al.}, ``{CheckDP}: An automated and integrated approach for
   \emph{Proc. ACM CCS}, 2020, pp. 919--938.
 
 \bibitem{wang2021dpgen}
-------, ``{DPGen}: Automated program synthesis for differential privacy,'' in
-  \emph{Proc. ACM CCS}, 2021, pp. 393--411.
+Y.~Wang \emph{et~al.}, ``{DPGen}: Automated program synthesis for differential
+  privacy,'' in \emph{Proc. ACM CCS}, 2021, pp. 393--411.
 
 \bibitem{madaan2023selfrefine}
-A.~Madaan \emph{et~al.}, ``Self-refine: Iterative refinement with
+A.~Madaan \emph{et~al.}, ``{Self-Refine}: Iterative refinement with
   self-feedback,'' in \emph{Proc. NeurIPS}, 2023, pp. 46\,534--46\,594.
 
 \bibitem{shinn2023reflexion}

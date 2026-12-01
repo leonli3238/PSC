@@ -1,0 +1,399 @@
+\documentclass{article}
+\pagestyle{empty}
+\IfFileExists{zhfont.tex}{\input{zhfont.tex}}{\input{../../zhfont.tex}}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\definecolor{gtpsc}{HTML}{B07000}
+\definecolor{pscq}{HTML}{D95F02}
+\definecolor{gtdsl}{HTML}{1D91C0}
+\definecolor{certi}{HTML}{08306B}
+\newsavebox{\figbox}
+\newcommand{\diammark}[3]{\filldraw[draw=#1,fill=white,line width=0.65pt] ([shift={(0pt,2.1pt)}]#2,#3) -- ([shift={(-2.1pt,0pt)}]#2,#3) -- ([shift={(0pt,-2.1pt)}]#2,#3) -- ([shift={(2.1pt,0pt)}]#2,#3) -- cycle;}
+\newcommand{\sqmark}[3]{\fill[#1] ([shift={(-1.3pt,-1.3pt)}]#2,#3) rectangle ([shift={(1.3pt,1.3pt)}]#2,#3);}
+\newcommand{\trimark}[3]{\fill[#1] ([shift={(0pt,1.9pt)}]#2,#3) -- ([shift={(-1.7pt,-1.2pt)}]#2,#3) -- ([shift={(1.7pt,-1.2pt)}]#2,#3) -- cycle;}
+\begin{document}
+\savebox{\figbox}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+\path (-1.20, -3.55) rectangle (16.25, 2.95);
+\begin{scope}[yshift=2.62cm]
+\draw[gtpsc, line width=0.85pt, densely dashed] (2.10,0) -- (2.75,0); \diammark{gtpsc}{2.425}{0}; \node[right, font=\sffamily\scriptsize] at (2.82,0) {GT-PSC};
+\draw[pscq, line width=0.9pt] (5.10,0) -- (5.75,0); \sqmark{pscq}{5.425}{0}; \node[right, font=\sffamily\scriptsize] at (5.82,0) {PSC (Qwen3)};
+\draw[gtdsl, line width=0.9pt, densely dotted] (8.60,0) -- (9.25,0); \fill[gtdsl] (8.925,0) circle (1.05pt); \node[right, font=\sffamily\scriptsize] at (9.32,0) {GT-DSL};
+\draw[certi, line width=1.05pt] (11.60,0) -- (12.25,0); \trimark{certi}{11.925}{0}; \node[right, font=\sffamily\scriptsize] at (12.32,0) {CertiCount（本文）};
+\end{scope}
+\begin{scope}[xshift=0.00cm, yshift=0.00cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（a）CU-三角形};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\draw[gray!35, very thin, densely dashed] (0,0.585) -- (3.20,0.585);
+\draw[black!75, thin] (0,0.585) -- (-0.05,0.585) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[gray!35, very thin, densely dashed] (0,1.704) -- (3.20,1.704);
+\draw[black!75, thin] (0,1.704) -- (-0.05,1.704) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{1}$};
+\node[rotate=90, font=\sffamily\tiny] at (-0.82, 0.93) {平均 RE};
+\draw[pscq, line width=0.85pt] (0.140,1.530) -- (0.870,0.885) -- (1.600,0.821) -- (2.330,0.926) -- (3.060,0.593);
+\sqmark{pscq}{0.140}{1.530};
+\sqmark{pscq}{0.870}{0.885};
+\sqmark{pscq}{1.600}{0.821};
+\sqmark{pscq}{2.330}{0.926};
+\sqmark{pscq}{3.060}{0.593};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,1.078) -- (0.870,0.775) -- (1.600,0.580) -- (2.330,0.441) -- (3.060,0.336);
+\diammark{gtpsc}{0.140}{1.078};
+\diammark{gtpsc}{0.870}{0.775};
+\diammark{gtpsc}{1.600}{0.580};
+\diammark{gtpsc}{2.330}{0.441};
+\diammark{gtpsc}{3.060}{0.336};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,1.031) -- (0.870,0.753) -- (1.600,0.578) -- (2.330,0.444) -- (3.060,0.336);
+\fill[gtdsl] (0.140,1.031) circle (1.0pt);
+\fill[gtdsl] (0.870,0.753) circle (1.0pt);
+\fill[gtdsl] (1.600,0.578) circle (1.0pt);
+\fill[gtdsl] (2.330,0.444) circle (1.0pt);
+\fill[gtdsl] (3.060,0.336) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,0.984) -- (0.870,0.668) -- (1.600,0.513) -- (2.330,0.354) -- (3.060,0.217);
+\trimark{certi}{0.140}{0.984};
+\trimark{certi}{0.870}{0.668};
+\trimark{certi}{1.600}{0.513};
+\trimark{certi}{2.330}{0.354};
+\trimark{certi}{3.060}{0.217};
+\end{scope}
+\begin{scope}[xshift=4.25cm, yshift=0.00cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（b）CU-度数};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\draw[gray!35, very thin, densely dashed] (0,0.080) -- (3.20,0.080);
+\draw[black!75, thin] (0,0.080) -- (-0.05,0.080) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{-2}$};
+\draw[gray!35, very thin, densely dashed] (0,0.937) -- (3.20,0.937);
+\draw[black!75, thin] (0,0.937) -- (-0.05,0.937) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[gray!35, very thin, densely dashed] (0,1.794) -- (3.20,1.794);
+\draw[black!75, thin] (0,1.794) -- (-0.05,1.794) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{2}$};
+\draw[pscq, line width=0.85pt] (0.140,1.301) -- (0.870,1.268) -- (1.600,1.668) -- (2.330,0.888) -- (3.060,1.024);
+\sqmark{pscq}{0.140}{1.301};
+\sqmark{pscq}{0.870}{1.268};
+\sqmark{pscq}{1.600}{1.668};
+\sqmark{pscq}{2.330}{0.888};
+\sqmark{pscq}{3.060}{1.024};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,0.325) -- (0.870,0.250) -- (1.600,0.196) -- (2.330,0.155) -- (3.060,0.121);
+\diammark{gtpsc}{0.140}{0.325};
+\diammark{gtpsc}{0.870}{0.250};
+\diammark{gtpsc}{1.600}{0.196};
+\diammark{gtpsc}{2.330}{0.155};
+\diammark{gtpsc}{3.060}{0.121};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,0.325) -- (0.870,0.250) -- (1.600,0.196) -- (2.330,0.155) -- (3.060,0.121);
+\fill[gtdsl] (0.140,0.325) circle (1.0pt);
+\fill[gtdsl] (0.870,0.250) circle (1.0pt);
+\fill[gtdsl] (1.600,0.196) circle (1.0pt);
+\fill[gtdsl] (2.330,0.155) circle (1.0pt);
+\fill[gtdsl] (3.060,0.121) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,0.354) -- (0.870,0.283) -- (1.600,0.226) -- (2.330,0.182) -- (3.060,0.149);
+\trimark{certi}{0.140}{0.354};
+\trimark{certi}{0.870}{0.283};
+\trimark{certi}{1.600}{0.226};
+\trimark{certi}{2.330}{0.182};
+\trimark{certi}{3.060}{0.149};
+\end{scope}
+\begin{scope}[xshift=8.50cm, yshift=0.00cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（c）CU-2-星};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\draw[gray!35, very thin, densely dashed] (0,0.608) -- (3.20,0.608);
+\draw[black!75, thin] (0,0.608) -- (-0.05,0.608) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{-1}$};
+\draw[gray!35, very thin, densely dashed] (0,1.707) -- (3.20,1.707);
+\draw[black!75, thin] (0,1.707) -- (-0.05,1.707) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[pscq, line width=0.85pt] (0.140,1.658) -- (0.870,1.266) -- (1.600,1.280) -- (2.330,1.031) -- (3.060,1.048);
+\sqmark{pscq}{0.140}{1.658};
+\sqmark{pscq}{0.870}{1.266};
+\sqmark{pscq}{1.600}{1.280};
+\sqmark{pscq}{2.330}{1.031};
+\sqmark{pscq}{3.060}{1.048};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,1.365) -- (0.870,1.041) -- (1.600,0.804) -- (2.330,0.627) -- (3.060,0.490);
+\diammark{gtpsc}{0.140}{1.365};
+\diammark{gtpsc}{0.870}{1.041};
+\diammark{gtpsc}{1.600}{0.804};
+\diammark{gtpsc}{2.330}{0.627};
+\diammark{gtpsc}{3.060}{0.490};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,1.365) -- (0.870,1.041) -- (1.600,0.804) -- (2.330,0.627) -- (3.060,0.490);
+\fill[gtdsl] (0.140,1.365) circle (1.0pt);
+\fill[gtdsl] (0.870,1.041) circle (1.0pt);
+\fill[gtdsl] (1.600,0.804) circle (1.0pt);
+\fill[gtdsl] (2.330,0.627) circle (1.0pt);
+\fill[gtdsl] (3.060,0.490) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,1.032) -- (0.870,0.798) -- (1.600,0.601) -- (2.330,0.475) -- (3.060,0.384);
+\trimark{certi}{0.140}{1.032};
+\trimark{certi}{0.870}{0.798};
+\trimark{certi}{1.600}{0.601};
+\trimark{certi}{2.330}{0.475};
+\trimark{certi}{3.060}{0.384};
+\end{scope}
+\begin{scope}[xshift=12.75cm, yshift=0.00cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（d）CU-3-星};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\draw[gray!35, very thin, densely dashed] (0,0.106) -- (3.20,0.106);
+\draw[black!75, thin] (0,0.106) -- (-0.05,0.106) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{-1}$};
+\draw[gray!35, very thin, densely dashed] (0,0.952) -- (3.20,0.952);
+\draw[black!75, thin] (0,0.952) -- (-0.05,0.952) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[gray!35, very thin, densely dashed] (0,1.799) -- (3.20,1.799);
+\draw[black!75, thin] (0,1.799) -- (-0.05,1.799) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{1}$};
+\draw[pscq, line width=0.85pt] (0.140,1.546) -- (0.870,1.106) -- (1.600,0.885) -- (2.330,0.898) -- (3.060,0.810);
+\sqmark{pscq}{0.140}{1.546};
+\sqmark{pscq}{0.870}{1.106};
+\sqmark{pscq}{1.600}{0.885};
+\sqmark{pscq}{2.330}{0.898};
+\sqmark{pscq}{3.060}{0.810};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,1.343) -- (0.870,1.024) -- (1.600,0.819) -- (2.330,0.657) -- (3.060,0.523);
+\diammark{gtpsc}{0.140}{1.343};
+\diammark{gtpsc}{0.870}{1.024};
+\diammark{gtpsc}{1.600}{0.819};
+\diammark{gtpsc}{2.330}{0.657};
+\diammark{gtpsc}{3.060}{0.523};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,1.343) -- (0.870,1.024) -- (1.600,0.819) -- (2.330,0.657) -- (3.060,0.523);
+\fill[gtdsl] (0.140,1.343) circle (1.0pt);
+\fill[gtdsl] (0.870,1.024) circle (1.0pt);
+\fill[gtdsl] (1.600,0.819) circle (1.0pt);
+\fill[gtdsl] (2.330,0.657) circle (1.0pt);
+\fill[gtdsl] (3.060,0.523) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,1.032) -- (0.870,0.812) -- (1.600,0.633) -- (2.330,0.502) -- (3.060,0.417);
+\trimark{certi}{0.140}{1.032};
+\trimark{certi}{0.870}{0.812};
+\trimark{certi}{1.600}{0.633};
+\trimark{certi}{2.330}{0.502};
+\trimark{certi}{3.060}{0.417};
+\end{scope}
+\begin{scope}[xshift=0.00cm, yshift=-2.72cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（e）Do-三角形};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\node[below, font=\sffamily\tiny] at (0.140,-0.04) {1.0};
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\node[below, font=\sffamily\tiny] at (0.870,-0.04) {1.5};
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\node[below, font=\sffamily\tiny] at (1.600,-0.04) {2.0};
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\node[below, font=\sffamily\tiny] at (2.330,-0.04) {2.5};
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\node[below, font=\sffamily\tiny] at (3.060,-0.04) {3.0};
+\draw[gray!35, very thin, densely dashed] (0,0.585) -- (3.20,0.585);
+\draw[black!75, thin] (0,0.585) -- (-0.05,0.585) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[gray!35, very thin, densely dashed] (0,1.704) -- (3.20,1.704);
+\draw[black!75, thin] (0,1.704) -- (-0.05,1.704) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{1}$};
+\node[rotate=90, font=\sffamily\tiny] at (-0.82, 0.93) {平均 RE};
+\draw[pscq, line width=0.85pt] (0.140,0.879) -- (0.870,0.705) -- (1.600,0.541) -- (2.330,0.487) -- (3.060,0.638);
+\sqmark{pscq}{0.140}{0.879};
+\sqmark{pscq}{0.870}{0.705};
+\sqmark{pscq}{1.600}{0.541};
+\sqmark{pscq}{2.330}{0.487};
+\sqmark{pscq}{3.060}{0.638};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,0.968) -- (0.870,0.683) -- (1.600,0.499) -- (2.330,0.373) -- (3.060,0.229);
+\diammark{gtpsc}{0.140}{0.968};
+\diammark{gtpsc}{0.870}{0.683};
+\diammark{gtpsc}{1.600}{0.499};
+\diammark{gtpsc}{2.330}{0.373};
+\diammark{gtpsc}{3.060}{0.229};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,0.944) -- (0.870,0.686) -- (1.600,0.515) -- (2.330,0.356) -- (3.060,0.241);
+\fill[gtdsl] (0.140,0.944) circle (1.0pt);
+\fill[gtdsl] (0.870,0.686) circle (1.0pt);
+\fill[gtdsl] (1.600,0.515) circle (1.0pt);
+\fill[gtdsl] (2.330,0.356) circle (1.0pt);
+\fill[gtdsl] (3.060,0.241) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,1.002) -- (0.870,0.664) -- (1.600,0.431) -- (2.330,0.262) -- (3.060,0.157);
+\trimark{certi}{0.140}{1.002};
+\trimark{certi}{0.870}{0.664};
+\trimark{certi}{1.600}{0.431};
+\trimark{certi}{2.330}{0.262};
+\trimark{certi}{3.060}{0.157};
+\end{scope}
+\begin{scope}[xshift=4.25cm, yshift=-2.72cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（f）Do-度数};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\node[below, font=\sffamily\tiny] at (0.140,-0.04) {1.0};
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\node[below, font=\sffamily\tiny] at (0.870,-0.04) {1.5};
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\node[below, font=\sffamily\tiny] at (1.600,-0.04) {2.0};
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\node[below, font=\sffamily\tiny] at (2.330,-0.04) {2.5};
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\node[below, font=\sffamily\tiny] at (3.060,-0.04) {3.0};
+\draw[gray!35, very thin, densely dashed] (0,0.080) -- (3.20,0.080);
+\draw[black!75, thin] (0,0.080) -- (-0.05,0.080) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{-2}$};
+\draw[gray!35, very thin, densely dashed] (0,0.937) -- (3.20,0.937);
+\draw[black!75, thin] (0,0.937) -- (-0.05,0.937) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[gray!35, very thin, densely dashed] (0,1.794) -- (3.20,1.794);
+\draw[black!75, thin] (0,1.794) -- (-0.05,1.794) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{2}$};
+\draw[pscq, line width=0.85pt] (0.140,1.450) -- (0.870,1.361) -- (1.600,1.462) -- (2.330,1.098) -- (3.060,1.171);
+\sqmark{pscq}{0.140}{1.450};
+\sqmark{pscq}{0.870}{1.361};
+\sqmark{pscq}{1.600}{1.462};
+\sqmark{pscq}{2.330}{1.098};
+\sqmark{pscq}{3.060}{1.171};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,0.272) -- (0.870,0.196) -- (1.600,0.143) -- (2.330,0.101) -- (3.060,0.067);
+\diammark{gtpsc}{0.140}{0.272};
+\diammark{gtpsc}{0.870}{0.196};
+\diammark{gtpsc}{1.600}{0.143};
+\diammark{gtpsc}{2.330}{0.101};
+\diammark{gtpsc}{3.060}{0.067};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,0.272) -- (0.870,0.196) -- (1.600,0.143) -- (2.330,0.101) -- (3.060,0.067);
+\fill[gtdsl] (0.140,0.272) circle (1.0pt);
+\fill[gtdsl] (0.870,0.196) circle (1.0pt);
+\fill[gtdsl] (1.600,0.143) circle (1.0pt);
+\fill[gtdsl] (2.330,0.101) circle (1.0pt);
+\fill[gtdsl] (3.060,0.067) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,0.345) -- (0.870,0.253) -- (1.600,0.190) -- (2.330,0.149) -- (3.060,0.103);
+\trimark{certi}{0.140}{0.345};
+\trimark{certi}{0.870}{0.253};
+\trimark{certi}{1.600}{0.190};
+\trimark{certi}{2.330}{0.149};
+\trimark{certi}{3.060}{0.103};
+\end{scope}
+\begin{scope}[xshift=8.50cm, yshift=-2.72cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（g）Do-2-星};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\node[below, font=\sffamily\tiny] at (0.140,-0.04) {1.0};
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\node[below, font=\sffamily\tiny] at (0.870,-0.04) {1.5};
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\node[below, font=\sffamily\tiny] at (1.600,-0.04) {2.0};
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\node[below, font=\sffamily\tiny] at (2.330,-0.04) {2.5};
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\node[below, font=\sffamily\tiny] at (3.060,-0.04) {3.0};
+\draw[gray!35, very thin, densely dashed] (0,0.608) -- (3.20,0.608);
+\draw[black!75, thin] (0,0.608) -- (-0.05,0.608) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{-1}$};
+\draw[gray!35, very thin, densely dashed] (0,1.707) -- (3.20,1.707);
+\draw[black!75, thin] (0,1.707) -- (-0.05,1.707) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[pscq, line width=0.85pt] (0.140,1.534) -- (0.870,1.389) -- (1.600,1.488) -- (2.330,1.099) -- (3.060,0.991);
+\sqmark{pscq}{0.140}{1.534};
+\sqmark{pscq}{0.870}{1.389};
+\sqmark{pscq}{1.600}{1.488};
+\sqmark{pscq}{2.330}{1.099};
+\sqmark{pscq}{3.060}{0.991};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,1.121) -- (0.870,0.791) -- (1.600,0.570) -- (2.330,0.409) -- (3.060,0.286);
+\diammark{gtpsc}{0.140}{1.121};
+\diammark{gtpsc}{0.870}{0.791};
+\diammark{gtpsc}{1.600}{0.570};
+\diammark{gtpsc}{2.330}{0.409};
+\diammark{gtpsc}{3.060}{0.286};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,1.121) -- (0.870,0.791) -- (1.600,0.570) -- (2.330,0.409) -- (3.060,0.286);
+\fill[gtdsl] (0.140,1.121) circle (1.0pt);
+\fill[gtdsl] (0.870,0.791) circle (1.0pt);
+\fill[gtdsl] (1.600,0.570) circle (1.0pt);
+\fill[gtdsl] (2.330,0.409) circle (1.0pt);
+\fill[gtdsl] (3.060,0.286) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,0.845) -- (0.870,0.563) -- (1.600,0.370) -- (2.330,0.270) -- (3.060,0.139);
+\trimark{certi}{0.140}{0.845};
+\trimark{certi}{0.870}{0.563};
+\trimark{certi}{1.600}{0.370};
+\trimark{certi}{2.330}{0.270};
+\trimark{certi}{3.060}{0.139};
+\end{scope}
+\begin{scope}[xshift=12.75cm, yshift=-2.72cm]
+\draw[black!70, thin] (0,0) rectangle (3.20,1.85);
+\node[font=\sffamily\scriptsize\bfseries] at (1.60, 2.07) {（h）Do-3-星};
+\draw[gray!35, very thin, densely dashed] (0.140,0) -- (0.140,1.85);
+\draw[black!75, thin] (0.140,0) -- (0.140,-0.05);
+\node[below, font=\sffamily\tiny] at (0.140,-0.04) {1.0};
+\draw[gray!35, very thin, densely dashed] (0.870,0) -- (0.870,1.85);
+\draw[black!75, thin] (0.870,0) -- (0.870,-0.05);
+\node[below, font=\sffamily\tiny] at (0.870,-0.04) {1.5};
+\draw[gray!35, very thin, densely dashed] (1.600,0) -- (1.600,1.85);
+\draw[black!75, thin] (1.600,0) -- (1.600,-0.05);
+\node[below, font=\sffamily\tiny] at (1.600,-0.04) {2.0};
+\draw[gray!35, very thin, densely dashed] (2.330,0) -- (2.330,1.85);
+\draw[black!75, thin] (2.330,0) -- (2.330,-0.05);
+\node[below, font=\sffamily\tiny] at (2.330,-0.04) {2.5};
+\draw[gray!35, very thin, densely dashed] (3.060,0) -- (3.060,1.85);
+\draw[black!75, thin] (3.060,0) -- (3.060,-0.05);
+\node[below, font=\sffamily\tiny] at (3.060,-0.04) {3.0};
+\draw[gray!35, very thin, densely dashed] (0,0.106) -- (3.20,0.106);
+\draw[black!75, thin] (0,0.106) -- (-0.05,0.106) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{-1}$};
+\draw[gray!35, very thin, densely dashed] (0,0.952) -- (3.20,0.952);
+\draw[black!75, thin] (0,0.952) -- (-0.05,0.952) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{0}$};
+\draw[gray!35, very thin, densely dashed] (0,1.799) -- (3.20,1.799);
+\draw[black!75, thin] (0,1.799) -- (-0.05,1.799) node[left, font=\sffamily\tiny, inner sep=1.2pt] {$10^{1}$};
+\draw[pscq, line width=0.85pt] (0.140,1.100) -- (0.870,0.948) -- (1.600,0.715) -- (2.330,0.723) -- (3.060,0.528);
+\sqmark{pscq}{0.140}{1.100};
+\sqmark{pscq}{0.870}{0.948};
+\sqmark{pscq}{1.600}{0.715};
+\sqmark{pscq}{2.330}{0.723};
+\sqmark{pscq}{3.060}{0.528};
+\draw[gtpsc, line width=0.8pt, densely dashed] (0.140,1.050) -- (0.870,0.765) -- (1.600,0.553) -- (2.330,0.390) -- (3.060,0.267);
+\diammark{gtpsc}{0.140}{1.050};
+\diammark{gtpsc}{0.870}{0.765};
+\diammark{gtpsc}{1.600}{0.553};
+\diammark{gtpsc}{2.330}{0.390};
+\diammark{gtpsc}{3.060}{0.267};
+\draw[gtdsl, line width=0.85pt, densely dotted] (0.140,1.050) -- (0.870,0.765) -- (1.600,0.553) -- (2.330,0.390) -- (3.060,0.267);
+\fill[gtdsl] (0.140,1.050) circle (1.0pt);
+\fill[gtdsl] (0.870,0.765) circle (1.0pt);
+\fill[gtdsl] (1.600,0.553) circle (1.0pt);
+\fill[gtdsl] (2.330,0.390) circle (1.0pt);
+\fill[gtdsl] (3.060,0.267) circle (1.0pt);
+\draw[certi, line width=1.0pt] (0.140,0.749) -- (0.870,0.467) -- (1.600,0.318) -- (2.330,0.213) -- (3.060,0.099);
+\trimark{certi}{0.140}{0.749};
+\trimark{certi}{0.870}{0.467};
+\trimark{certi}{1.600}{0.318};
+\trimark{certi}{2.330}{0.213};
+\trimark{certi}{3.060}{0.099};
+\end{scope}
+\node[font=\sffamily\scriptsize] at (7.97, -3.28) {隐私预算 $\varepsilon$};
+\end{tikzpicture}%
+}%
+\pagewidth=\wd\figbox
+\pageheight=\dimexpr\ht\figbox+\dp\figbox\relax
+\hoffset=-1in \voffset=-1in
+\topmargin=0pt \headheight=0pt \headsep=0pt \oddsidemargin=0pt \evensidemargin=0pt \parindent=0pt
+\vbox to \pageheight{\hbox to \pagewidth{\usebox{\figbox}}\vss}
+\end{document}

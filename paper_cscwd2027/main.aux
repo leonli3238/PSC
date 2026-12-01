@@ -11,61 +11,58 @@
 \citation{imola2022communication}
 \citation{guo2025nam}
 \citation{holme2002growing,chung2002connected}
-\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
-\newlabel{sec:intro}{{I}{1}}
-\citation{dwork2014algorithmic}
+\citation{imola2021locally,chen2026power}
 \citation{imola2021locally}
 \citation{imola2022communication}
 \citation{he2025robust}
 \citation{guo2025nam}
-\citation{chen2026power}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\newlabel{sec:intro}{{I}{1}}
 \citation{wang2023can,chen2024graphwiz,hu2024scalable}
 \citation{liu2023lost}
 \citation{zhang2026psc}
-\citation{jagielski2020auditing}
-\citation{bichsel2021dpsniper}
+\citation{jagielski2020auditing,bichsel2021dpsniper}
 \citation{zhang2017lightdp}
 \citation{zhang2019fuzzi}
 \citation{wang2020checkdp}
 \citation{wang2021dpgen}
-\citation{madaan2023selfrefine}
-\citation{shinn2023reflexion}
+\citation{madaan2023selfrefine,shinn2023reflexion}
 \citation{miculicich2025veriguard}
 \citation{chu2025dpcheatsheet}
 \citation{imola2021locally,zhang2026psc}
 \citation{imola2022communication}
 \citation{guo2025nam}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces End-to-end \textsc  {CertiCount} architecture: offline verifier-guided synthesis, diagnostic repair, and simulation gating on the untrusted curator server (zero privacy budget), certified contract dispatch via the budget and release controller, and local node verification ($\mathsf  {VerifyCert}$) with deterministic execution on trusted servers (aborting on understated certificates).}}{2}{}\protected@file@percent }
+\citation{imola2021locally}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces End-to-end \textsc  {CertiCount} workflow: offline verifier-guided DSL synthesis, diagnostic repair, and zero-budget simulation gating on the untrusted curator, certified contract dispatch, and local node verification ($\mathsf  {VerifyCert}$) prior to deterministic execution.}}{2}{}\protected@file@percent }
 \newlabel{fig:arch}{{1}{2}}
 \@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{}\protected@file@percent }
 \newlabel{sec:related}{{II}{2}}
 \@writefile{toc}{\contentsline {section}{\numberline {III}System and Threat Model}{2}{}\protected@file@percent }
 \newlabel{sec:model}{{III}{2}}
+\newlabel{eq:nam}{{1}{2}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}\textsc  {CertiCount} Design}{2}{}\protected@file@percent }
+\newlabel{sec:design}{{IV}{2}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}System Overview}{2}{}\protected@file@percent }
+\newlabel{sec:overview}{{\mbox  {IV-A}}{2}}
 \citation{dwork2014algorithmic}
 \citation{imola2021locally}
+\citation{dwork2014algorithmic}
+\citation{imola2021locally}
+\citation{dwork2014algorithmic}
 \citation{holme2002growing}
 \citation{chung2002connected}
-\newlabel{eq:nam}{{1}{3}}
-\@writefile{toc}{\contentsline {section}{\numberline {IV}\textsc  {CertiCount} Design}{3}{}\protected@file@percent }
-\newlabel{sec:design}{{IV}{3}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}System Overview}{3}{}\protected@file@percent }
-\newlabel{sec:overview}{{\mbox  {IV-A}}{3}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Graph-LDP DSL and Deterministic Interpreter}{3}{}\protected@file@percent }
 \newlabel{sec:dsl}{{\mbox  {IV-B}}{3}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Static Sensitivity Derivation and Node Verification}{3}{}\protected@file@percent }
 \newlabel{sec:cert}{{\mbox  {IV-C}}{3}}
-\citation{dwork2014algorithmic}
-\citation{imola2021locally}
-\citation{dwork2014algorithmic}
-\citation{imola2021locally}
-\citation{holme2002growing}
-\citation{chung2002connected}
+\newlabel{thm:privacy}{{1}{3}}
 \citation{zhang2026psc}
 \citation{he2025robust,zhang2026psc}
 \citation{imola2022communication,zhang2026psc}
 \citation{zhang2026psc}
 \citation{imola2021locally}
-\newlabel{prop:privacy}{{1}{4}}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Mean relative error $\mathrm  {RE}$ ($\downarrow $) across six datasets at $\varepsilon =2$: code references GT-PSC and GT-Certi ($0..99$), PSC (Qwen3) ($10$ runs/cell), and \textsc  {CertiCount} ($20$ designs $\times $ $100$ paired runs; $80\%$--$100\%$ acceptance/cell). Bold: lowest $\mathrm  {RE}$ among LLM methods.}}{4}{}\protected@file@percent }
+\newlabel{tab:rq1}{{I}{4}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Noise-Aware Candidate Selection and Iterative Repair}{4}{}\protected@file@percent }
 \newlabel{sec:selection}{{\mbox  {IV-D}}{4}}
 \@writefile{toc}{\contentsline {section}{\numberline {V}Evaluation}{4}{}\protected@file@percent }
@@ -76,16 +73,16 @@
 \newlabel{sec:rq1}{{\mbox  {V-B}}{4}}
 \citation{jagielski2020auditing}
 \citation{imola2022communication}
-\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Mean relative error $\mathrm  {RE}$ ($\downarrow $) across six datasets at $\varepsilon =2$: PSC (Qwen3) ($10$ runs/cell), code baselines GT-PSC and GT-DSL (runs $0..99$), and \textsc  {CertiCount} ($20$ designs $\times $ $100$ paired runs; synthesis acceptance $80\%$--$100\%$ per cell).}}{5}{}\protected@file@percent }
-\newlabel{tab:rq1}{{I}{5}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Average $\mathrm  {RE}$ on \texttt  {CU} and \texttt  {Do} across $\varepsilon \in [1,3]$ (log scale). \textsc  {CertiCount} replays its $\varepsilon =2$ designs; \textbf  {GT-DSL} runs bare $\hat  {d}_{\max }$-projected expert code without per-node clipping $D_i$ or release selection.}}{5}{}\protected@file@percent }
+\newlabel{fig:eps}{{2}{5}}
 \@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Certification counterfactuals, fuzzing, and fault injection.}}{5}{}\protected@file@percent }
 \newlabel{tab:rq2}{{II}{5}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}RQ2: Certification Soundness and Simulation Selection}{5}{}\protected@file@percent }
 \newlabel{sec:rq2}{{\mbox  {V-C}}{5}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Cumulative certified design rate across draft budgets $k \in \{1,2,3\}$ ($30$ designs/cell; Diagnostic Repair and Independent Resampling pooled over six networks, Binary Rejection over \texttt  {CU}, \texttt  {EE}, \texttt  {ML}).}}{5}{}\protected@file@percent }
-\newlabel{fig:feedback}{{2}{5}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}RQ3: Role of Diagnostic Feedback in Iterative Synthesis}{5}{}\protected@file@percent }
 \newlabel{sec:rq3}{{\mbox  {V-D}}{5}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}RQ4: Generalization to Unseen Subgraph Queries}{5}{}\protected@file@percent }
+\newlabel{sec:rq4}{{\mbox  {V-E}}{5}}
 \bibstyle{IEEEtran}
 \bibdata{references}
 \bibcite{imola2021locally}{1}
@@ -111,10 +108,10 @@
 \bibcite{shinn2023reflexion}{21}
 \bibcite{miculicich2025veriguard}{22}
 \bibcite{chu2025dpcheatsheet}{23}
-\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Mean relative error $\mathrm  {RE}$ ($\downarrow $) on unseen subgraph queries under the Zero-Shot Syntax Prompt ($\varepsilon =2$, $20$ designs $\times $ $100$ runs/cell paired on seeds $0..99$).}}{6}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Cumulative certified design rate over draft budgets $k \in \{1,2,3\}$ ($30$ designs/cell, pooled over six networks).}}{6}{}\protected@file@percent }
+\newlabel{fig:feedback}{{3}{6}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Mean $\mathrm  {RE}$ ($\downarrow $) on unseen queries for \texttt  {CU} and \texttt  {Do} ($\varepsilon =2$, $20$ designs $\times $ $100$ paired runs; $90\%$--$100\%$ acceptance/cell). Bold: lowest $\mathrm  {RE}$ among LLM methods.}}{6}{}\protected@file@percent }
 \newlabel{tab:rq4}{{III}{6}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}RQ4: Generalization to Unseen Subgraph Queries}{6}{}\protected@file@percent }
-\newlabel{sec:rq4}{{\mbox  {V-E}}{6}}
 \@writefile{toc}{\contentsline {section}{\numberline {VI}Conclusion}{6}{}\protected@file@percent }
 \newlabel{sec:conclusion}{{VI}{6}}
 \@writefile{toc}{\contentsline {section}{References}{6}{}\protected@file@percent }

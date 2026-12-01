@@ -11,46 +11,47 @@ Database file #1: references.bib
 -- IEEEtran.bst version 1.14 (2015/08/26) by Michael Shell.
 -- http://www.michaelshell.org/tex/ieeetran/bibtex/
 -- See the "IEEEtran_bst_HOWTO.pdf" manual for usage information.
+** IEEEtran BST control entry "IEEEexample:BSTcontrol" detected.
 
 Done.
-You've used 23 entries,
+You've used 25 entries,
             4087 wiz_defined-function locations,
-            940 strings with 11685 characters,
-and the built_in function-call counts, 20948 in all, are:
-= -- 1594
-> -- 610
-< -- 184
-+ -- 351
-- -- 132
-* -- 1011
-:= -- 2845
-add.period$ -- 46
-call.type$ -- 23
-change.case$ -- 23
-chr.to.int$ -- 465
-cite$ -- 23
-duplicate$ -- 1422
-empty$ -- 1686
-format.name$ -- 131
-if$ -- 4931
+            947 strings with 11885 characters,
+and the built_in function-call counts, 20019 in all, are:
+= -- 1615
+> -- 386
+< -- 197
++ -- 249
+- -- 77
+* -- 925
+:= -- 2841
+add.period$ -- 48
+call.type$ -- 25
+change.case$ -- 26
+chr.to.int$ -- 505
+cite$ -- 25
+duplicate$ -- 1397
+empty$ -- 1663
+format.name$ -- 75
+if$ -- 4708
 int.to.chr$ -- 0
-int.to.str$ -- 23
-missing$ -- 263
-newline$ -- 92
-num.names$ -- 23
-pop$ -- 671
+int.to.str$ -- 24
+missing$ -- 214
+newline$ -- 95
+num.names$ -- 24
+pop$ -- 480
 preamble$ -- 1
 purify$ -- 0
-quote$ -- 2
-skip$ -- 1593
+quote$ -- 4
+skip$ -- 1575
 stack$ -- 0
-substring$ -- 1181
-swap$ -- 1213
-text.length$ -- 29
+substring$ -- 1254
+swap$ -- 1152
+text.length$ -- 32
 text.prefix$ -- 0
-top$ -- 5
-type$ -- 23
+top$ -- 6
+type$ -- 25
 warning$ -- 0
-while$ -- 92
-width$ -- 25
-write$ -- 235
+while$ -- 101
+width$ -- 26
+write$ -- 244

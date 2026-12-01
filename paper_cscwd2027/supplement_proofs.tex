@@ -1,0 +1,362 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\let\labelindent\relax
+\usepackage{enumitem}
+\renewcommand{\ttdefault}{lmtt}
+\setlength{\emergencystretch}{1em}
+\newlength{\ieeeindent}
+\setlength{\ieeeindent}{1em}
+\setlist[itemize]{wide=\ieeeindent, labelsep=0.45em, topsep=2pt, itemsep=1pt, parsep=0pt}
+\setlist[enumerate]{wide=\ieeeindent, labelsep=0.45em, topsep=2pt, itemsep=1pt, parsep=0pt}
+\newcommand{\parhead}[1]{\par\noindent\hspace*{\ieeeindent}\textbf{#1}}
+
+\makeatletter
+\newtheoremstyle{ieeeitalic}
+  {3pt}
+  {3pt}
+  {\itshape}
+  {\ieeeindent}
+  {\bfseries\itshape}
+  {:}
+  {0.4em}
+  {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\theoremstyle{ieeeitalic}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}{Remark}
+
+\renewenvironment{proof}[1][\proofname]{\par
+  \pushQED{\qed}%
+  \normalfont\topsep2pt plus 1pt\relax
+  \trivlist
+  \item[\hskip\labelsep\hspace*{\ieeeindent}\itshape #1:]\ignorespaces
+}{%
+  \popQED\endtrivlist\@endpefalse
+}
+\makeatother
+
+\newcommand{\GS}{\mathrm{GS}}
+\newcommand{\dhatmax}{\hat{d}_{\max}}
+\newcommand{\Lap}{\mathrm{Lap}}
+\newcommand{\RE}{\mathrm{RE}}
+\newcommand{\DeriveGS}{\mathsf{DeriveGS}}
+\newcommand{\VerifyCert}{\mathsf{VerifyCert}}
+\newcommand{\Sanitize}{\mathsf{Sanitize}}
+\newcommand{\Accountant}{\mathsf{Accountant}}
+\newcommand{\Proj}{\mathsf{Proj}}
+\newcommand{\canon}{\mathsf{canon}}
+\newcommand{\dslcode}[1]{{\fontfamily{lmtt}\selectfont #1}}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Supplementary Formal Proofs for \textsc{CertiCount}:\\Structural Soundness of $\DeriveGS$ and Unconditional Edge-LDP}
+
+\author{\IEEEauthorblockN{Lan Li$^{*}$, Yingpeng Sang$^{*\dagger}$}
+\IEEEauthorblockA{\normalfont\upshape
+$^{*}$School of Computer Science and Engineering, Sun Yat-sen University, Guangzhou 510006, China\\
+$^{\dagger}$Corresponding author\\
+lilan37@mail2.sysu.edu.cn, sangyp@mail.sysu.edu.cn}}
+
+\maketitle
+
+\begin{abstract}
+This companion document provides the complete formal proofs supporting the unconditional privacy guarantees of \textsc{CertiCount}. We formalize: (i) the typed syntax, canonical unfolding, and big-step operational semantics of the Graph-LDP domain-specific language (DSL), together with the marginal uniformity and coupling properties of permutation-based set projection $\Proj_\pi$; (ii) node-local public-view sanitization ($\Sanitize_i$) and multi-query budget accounting ($\Accountant_i$) against untrusted curators and aggregators; (iii) relational soundness invariants over the set and numeric abstract domains and transfer lemmas for every primitive and refinement rule in $\DeriveGS$ (covering coupled projections, fixed-side set intersections, discrete-convex combinatorics, exact univariate evaluation, replacement-coupled sums, zero-diagonal elimination, domain-only privacy, and symmetric own-row bounds); and (iv) the global structural induction soundness theorem for $\DeriveGS$ and the per-query and unconditional multi-query node-level and relationship-level edge-LDP theorem.
+\end{abstract}
+
+\section{DSL Semantics, Canonical Unfolding, and Coupled Projection}
+\label{sec:semantics}
+
+Let $G=(V,E)$ be an undirected unweighted simple graph on $V = \{0, \dots, n-1\}$ ($n \ge 1$). Each node $i \in V$ privately holds its true neighbor set $P_i = \{j \in V \setminus \{i\} : \{i,j\} \in E\}$ of degree $d_i = |P_i| \le n-1$, equivalently represented by adjacency vector $\mathbf{a}_i \in \{0,1\}^n$ with $a_{ii} = 0$. Two local neighbor sets at node $i$ are neighboring, written $P_i \sim P_i'$ (or $\mathbf{a}_i \sim \mathbf{a}_i'$), if $P_i, P_i' \subseteq V \setminus \{i\}$ and $|P_i \triangle P_i'| \le 1$.
+
+\subsection{Typed Grammar and Canonical Inlining}
+A well-typed local DSL program $\Pi$ accepted by the parser and static type checker consists of a straight-line sequence of single-assignment statements $x_1 = e_1;\; \dots;\; x_m = e_m$ followed by $\dslcode{return}\ e_{\mathrm{ret}}$, where every expression carries a unique static type $\mathsf{set}$, $\mathsf{node}$, or $\mathsf{num}$:
+\begin{align*}
+e_{\mathsf{node}} &::= \dslcode{self} \mid v_{\mathrm{loop}}, \\
+e_{\mathsf{set}} &::= \dslcode{P} \mid x_{\mathsf{set}} \mid \dslcode{N}(e_{\mathsf{node}}) \mid e_{\mathsf{set}} \circ e_{\mathsf{set}} \\
+&\;\,\mid \dslcode{project}(e_{\mathsf{set}}, e_{\mathsf{num}}), \\
+e_{\mathsf{num}} &::= c \mid \dslcode{D} \mid \dslcode{dmax} \mid \dslcode{n} \mid x_{\mathsf{num}} \mid -e_{\mathsf{num}} \mid e_{\mathsf{num}} \oplus e_{\mathsf{num}} \\
+&\;\,\mid \dslcode{A}(e_{\mathsf{node}}, e_{\mathsf{node}}) \mid \dslcode{size}(e_{\mathsf{set}}) \mid \dslcode{comb}(e_{\mathsf{num}}, k) \\
+&\;\,\mid \dslcode{pow}(e_{\mathsf{num}}, k) \mid \dslcode{clip}(e_{\mathsf{num}}, e_{\mathsf{num}}, e_{\mathsf{num}}) \\
+&\;\,\mid \dslcode{min}(e_{\mathsf{num}}, e_{\mathsf{num}}) \mid \dslcode{max}(e_{\mathsf{num}}, e_{\mathsf{num}}) \\
+&\;\,\mid \dslcode{sum}(e_{\mathsf{num}}\ \dslcode{for}\ v_{\mathrm{loop}}\ \dslcode{in}\ e_{\mathsf{set}}),
+\end{align*}
+where $\circ \in \{\dslcode{\&}, \dslcode{|}, \dslcode{-}\}$, $\oplus \in \{\dslcode{+}, \dslcode{-}, \dslcode{*}, \dslcode{/}\}$, $c \in \mathbb{R}$, and $k \in \mathbb{Z}_{\ge 0}$. Multi-clause comprehensions $\dslcode{sum}(e\ \dslcode{for}\ u\ \dslcode{in}\ X\ \dslcode{for}\ v\ \dslcode{in}\ Y)$ desugar into nested $\dslcode{sum}$ nodes. Static checking enforces four structural well-formedness invariants:
+\begin{enumerate}
+    \item[(W1)] \emph{Acyclic single assignment:} each $x_r$ is fresh ($x_r \notin \{\dslcode{P}, \dslcode{self}, \dslcode{D}, \dslcode{dmax}, \dslcode{n}, x_1, \dots, x_{r-1}\}$), and $e_r$ references only built-ins and $\{x_1, \dots, x_{r-1}\}$;
+    \item[(W2)] \emph{Disjoint loop binders:} loop variables never shadow outer names or collide with any assigned identifier in $\{x_1, \dots, x_m\}$;
+    \item[(W3)] \emph{Release separation:} $\Pi$ invokes at most one edge-release family ($\dslcode{N}$ or $\dslcode{A}$, never both); and
+    \item[(W4)] \emph{Numeric output:} $e_{\mathrm{ret}}$ has static type $\mathsf{num}$.
+\end{enumerate}
+
+\begin{proposition}[Canonical Unfolding Equivalence]
+\label{prop:canon}
+For any well-typed program $\Pi$, recursively substituting each assigned identifier $x_r$ by its right-hand side $e_r$ terminates in a unique finite, well-typed, assignment-free canonical AST $e_\star = \canon(\Pi)$. For every $P_i \subseteq V \setminus \{i\}$, public view $\tau$, and permutation $\pi \in \mathfrak{S}_V$, the interpreter output satisfies $\Pi_{\tau,\pi}(P_i) = \mathcal{E}_{\tau,\pi}(e_\star; P_i, \emptyset)$, where $\mathcal{E}_{\tau,\pi}(e; P_i, \rho)$ denotes big-step evaluation under loop valuation $\rho$.
+\end{proposition}
+\begin{proof}
+By (W1), identifier dependencies form a finite strict DAG, so recursive substitution terminates in a finite tree $e_\star$ preserving static types. By (W2), no loop binder in any $\dslcode{sum}$ captures or is captured by any $x_r$, and once $\pi$ is fixed, evaluation is purely functional and deterministic. Induction on $r = 1, \dots, m$ shows that every environment entry $\mathsf{scope}[x_r]$ computed by the interpreter equals $\mathcal{E}_{\tau,\pi}(\canon(e_r); P_i, \rho)$, whence $\Pi_{\tau,\pi}(P_i) = \mathcal{E}_{\tau,\pi}(e_\star; P_i, \emptyset)$.
+\end{proof}
+
+\subsection{Big-Step Semantics and Coupled Order Projection}
+Fix a public view $\tau$ supplying public scalars $(n, D_i, \dhatmax, \varepsilon_1)$, row map $N : V \to 2^V$, and matrix map $A : V \times V \to \mathbb{R}$, and fix a permutation $\pi \in \mathfrak{S}_V$ inducing strict total order $\prec_\pi$ on $V$. Under loop valuation $\rho$, $\mathcal{E}_{\tau,\pi}(e; P_i, \rho)$ evaluates:
+\begin{itemize}
+    \item $\mathcal{E}(\dslcode{P}) = P_i$, $\mathcal{E}(\dslcode{self}) = i$, $\mathcal{E}(v_{\mathrm{loop}}) = \rho(v_{\mathrm{loop}})$, $\mathcal{E}(\dslcode{N}(e_0)) = N(\mathcal{E}(e_0))$, and $\mathcal{E}(\dslcode{A}(e_1, e_2)) = A(\mathcal{E}(e_1), \mathcal{E}(e_2))$;
+    \item $\dslcode{\&}, \dslcode{|}, \dslcode{-}$ on sets evaluate to $S_1 \cap S_2$, $S_1 \cup S_2$, $S_1 \setminus S_2$, and $\mathcal{E}(\dslcode{size}(e_0)) = |\mathcal{E}(e_0)|$;
+    \item $\mathcal{E}(\dslcode{project}(e_0, e_1)) = \Proj_\pi(\mathcal{E}(e_0), \mathcal{E}(e_1))$, where for $S \subseteq V$ and $k \in \mathbb{R}$ with $m = \max(0, \lfloor k \rfloor) \in \mathbb{Z}_{\ge 0}$, $\Proj_\pi(S, k)$ returns $S$ if $|S| \le m$ and otherwise the $m$ smallest elements of $S$ under $\prec_\pi$;
+    \item $\mathcal{E}(\dslcode{comb}(e_0, k)) = \binom{\max(0, \lfloor \mathcal{E}(e_0) \rfloor)}{k}$, $\mathcal{E}(\dslcode{pow}(e_0, k)) = (\mathcal{E}(e_0))^k$, and $\mathcal{E}(\dslcode{clip}(e_0, \ell, u)) = \min(\max(\mathcal{E}(e_0), \ell), u)$;
+    \item $\mathcal{E}(\dslcode{sum}(e_b\ \dslcode{for}\ v\ \dslcode{in}\ e_d); P_i, \rho)$ evaluates to the finite sum $\sum_{j \in \mathcal{E}(e_d; P_i, \rho)} \mathcal{E}(e_b; P_i, \rho[v \mapsto j])$ (returning $0$ when $\mathcal{E}(e_d; P_i, \rho) = \emptyset$).
+\end{itemize}
+
+\begin{proposition}[Marginal Uniformity of $\Proj_\pi$]
+\label{prop:marginal}
+If $\pi \sim \mathrm{Unif}(\mathfrak{S}_V)$ is drawn independently of $P_i$, then for any fixed $S \subseteq V$ and $k \in \mathbb{R}$, $\Proj_\pi(S, k)$ is uniformly distributed over all subsets of $S$ of cardinality $\min(|S|, \max(0, \lfloor k \rfloor))$.
+\end{proposition}
+\begin{proof}
+Because $\mathrm{Unif}(\mathfrak{S}_V)$ is invariant under arbitrary permutations of vertices inside $S$, the induced relative ordering of $S$ is uniform on $\mathfrak{S}_S$, so its prefix of size $\min(|S|, \max(0, \lfloor k \rfloor))$ is uniformly distributed over all subsets of $S$ of that size.
+\end{proof}
+
+\section{Node-Local View Sanitization and Budget Accounting}
+\label{sec:local_hardening}
+
+To close all trust-boundary channels against an untrusted curator and aggregator, node $i$ executes purely public checks before accessing $P_i$:
+
+\begin{definition}[Local Public-View Sanitization $\Sanitize_i$]
+\label{def:sanitize}
+Given public $n \ge 1$, clipping slack $\alpha \ge 0$, published noisy degrees $\{y_j\}_{j \in V}$ (when $\varepsilon_2 > 0$), and raw edge-release payload $\tau_{\mathrm{raw}}$, node $i$ computes $D_i = \lfloor \max(y_i, 0) + \alpha \rfloor$ and $\dhatmax = \min(n-1, \max_{j \in V} \lfloor \max(y_j, 0) \rfloor)$ (setting $D_i, \dhatmax = \bot$ if $\varepsilon_2 = 0$), defines $r_{\max} = \min(\dhatmax, n-1)$ if $\varepsilon_2 > 0$ else $n-1$, and forms $\tau = \Sanitize_i(\tau_{\mathrm{raw}})$ as follows:
+\begin{enumerate}
+    \item \emph{Noisy-row mode ($\dslcode{N}$):} From raw rows $\{\tilde{N}(u)\}_{u \in V}$, node $i$ removes self-loops and enforces symmetry via $E_{\mathrm{pub}} = \{\{u,v\} : u \ne v,\, v \in \tilde{N}(u) \land u \in \tilde{N}(v)\}$, sets $N(u) = \{v \in V \setminus \{u\} : \{u,v\} \in E_{\mathrm{pub}}\}$, and returns $\bot$ (abort) if $\max_{u \in V} |N(u)| > r_{\max}$.
+    \item \emph{Unbiased-matrix mode ($\dslcode{A}$):} Given the release-time RR parameter $\varepsilon_1 > 0$ and published lower-triangular RR bits $\{\tilde{a}_{uv}\}_{0 \le v < u < n} \subseteq \{0,1\}$ (returning $\bot$ if missing or malformed), node $i$ sets $A(j,j) = 0$ for all $j \in V$ and, for $j \ne k$ with $u = \max(j,k), v = \min(j,k)$,
+    \begin{equation}
+    A(j,k) = A(k,j) = \frac{\tilde{a}_{uv}(e^{\varepsilon_1}+1)-1}{e^{\varepsilon_1}-1} \in [\ell_A, u_A],
+    \label{eq:supp_nam}
+    \end{equation}
+    where $\ell_A = -\frac{1}{e^{\varepsilon_1}-1} < 0$ and $u_A = \frac{e^{\varepsilon_1}}{e^{\varepsilon_1}-1} > 0$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Local Multi-Query Budget Ledger $\Accountant_i$]
+\label{def:accountant}
+Node $i$ initializes remaining budget $B_i^{(0)} = \varepsilon_{\mathrm{tot}} \ge 0$. On the $t$-th query requesting split $(\varepsilon_1^{(t)}, \varepsilon_2^{(t)}, \varepsilon_3^{(t)}) \in \mathbb{R}_{\ge 0}^3$ (where reusing node $i$'s own previously published degree or RR release, verified locally, bills the corresponding $\varepsilon_2^{(t)}$ or $\varepsilon_1^{(t)}$ as $0$, while $\Sanitize_i$ and $\theta_i$ keep the release-time $\varepsilon_1$), node $i$ checks $\varepsilon^{(t)} := \varepsilon_1^{(t)} + \varepsilon_2^{(t)} + \varepsilon_3^{(t)} \le B_i^{(t-1)}$ prior to reading $P_i$: if violated, node $i$ leaves $B_i^{(t)} = B_i^{(t-1)}$ and outputs $\bot$; otherwise it updates $B_i^{(t)} = B_i^{(t-1)} - \varepsilon^{(t)}$.
+\end{definition}
+
+\begin{lemma}[Enforcement of $\mathcal{F}_{\mathrm{local}}$ and Abort Coincidence]
+\label{lem:sanitize}
+For any raw public payload $\tau_{\mathrm{raw}}$ and curator contract $(\Pi, \mathsf{cert})$:
+(1) whenever $\tau = \Sanitize_i(\tau_{\mathrm{raw}}) \ne \bot$, $\tau$ unconditionally satisfies all local invariants $\mathcal{F}_{\mathrm{local}}$: $i \notin P_i$, $u \notin N(u)$, $v \in N(u) \Leftrightarrow u \in N(v)$, and $|N(u)| \le r_{\max}$ for all $u,v \in V$, and in matrix mode $A(j,j) = 0$ and $A(j,k) = A(k,j) \in [\ell_A, u_A]$;
+(2) conditioned on the public transcript prior to local counting (including node $i$'s published $y_i$ and $\mathbf{r}_i$), $\Accountant_i$, $\Sanitize_i$, $\VerifyCert$, the calibrated noise scale $\GS_i$, and the guard $\varepsilon_3^{(t)} > 0 \lor \GS_i = 0$ are deterministic functions of published outputs and public metadata, never reading $P_i$, so pass/abort decisions and $\GS_i$ coincide identically on all $P_i \sim P_i'$.
+\end{lemma}
+\begin{proof}
+Claim (1) holds directly by construction of $E_{\mathrm{pub}}$, the degree check $\max_u |N(u)| \le r_{\max}$, Definition~\ref{def:sanitize}(2), and simple-graph irreflexivity $i \notin P_i$. For Claim (2), $\Accountant_i$ reads only $(\varepsilon_1^{(t)}, \varepsilon_2^{(t)}, \varepsilon_3^{(t)})$ and prior public deductions; $\Sanitize_i$ reads only $(n, \alpha, \{y_j\}, \tau_{\mathrm{raw}})$; $\VerifyCert$ reads only $(\Pi, \mathsf{cert}, \theta_i, \mathcal{F}_{\mathrm{local}})$ to check the SHA-256 digest, parameter equality, $\GS_{\mathrm{claim}} \in [0,\infty)$, $\mathcal{F} \subseteq \mathcal{F}_{\mathrm{local}}$, and $\GS_{\mathrm{claim}} \ge \GS_{\mathrm{own}} := \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}})$, setting $\GS_i := \GS_{\mathrm{claim}}$; and the guard checks only $(\varepsilon_3^{(t)}, \GS_i)$. None accesses $P_i$, so all decisions and $\GS_i$ match on $P_i$ and $P_i'$.
+\end{proof}
+
+\section{Relational Abstract Interpretation and Transfer Lemmas}
+\label{sec:transfer}
+
+Fix a sanitized public view $\tau$ satisfying $\mathcal{F}_{\mathrm{local}}$ (with parameters $\theta_i = (n, D_i, \dhatmax, \varepsilon_1)$ and row bound $r_{\max}$) and a fixed permutation $\pi \in \mathfrak{S}_V$, and write $\mathcal{E}(e; P_i, \rho) := \mathcal{E}_{\tau,\pi}(e; P_i, \rho)$.
+
+\subsection{Loop Contexts and Relational Soundness Invariants}
+During recursive analysis of $e_\star$, let $\Gamma = (v_1 : S_1, \dots, v_q : S_q)$ list enclosing $\dslcode{sum}$ binders from outer to inner, where each $S_r$ is a canonical set expression with free loop variables in $\{v_1, \dots, v_{r-1}\}$. A valuation $\rho = (v_1 \mapsto j_1, \dots, v_q \mapsto j_q) \in V^q$ is \emph{valid under $P_i$}, denoted $\rho \models_\Gamma P_i$, if $j_r \in \mathcal{E}(S_r; P_i, \rho_{<r})$ for all $1 \le r \le q$. Let $R : \{v_1, \dots, v_q\} \to \{\mathrm{false}, \mathrm{true}\}$ track optional own-row membership; $\rho$ \emph{respects $R$} ($\rho \models R$) if $R(v_r) = \mathrm{true} \implies i \in N(\rho(v_r))$.
+
+\begin{definition}[Relational Soundness Invariants]
+\label{def:invariants}
+Under $(\Gamma, R)$:
+\begin{enumerate}
+    \item A set abstract tuple $\sigma = (\mathrm{priv}, s_{\max}, \Delta_{\mathrm{sym}}, \Delta_{\mathrm{size}}) \in \{\mathrm{false},\mathrm{true}\} \times \mathbb{R}_{\ge 0}^3$ satisfies $\mathcal{I}_{\mathrm{set}}(e, \sigma; \Gamma, R)$ if:
+    \begin{itemize}
+        \item \emph{(Unary)} For every $P_i \subseteq V \setminus \{i\}$ and $\rho$ with $\rho \models_\Gamma P_i$ and $\rho \models R$, $|\mathcal{E}(e; P_i, \rho)| \le s_{\max}$.
+        \item \emph{(Relational)} For every $P_i \sim P_i'$ and $\rho$ with $\rho \models_\Gamma P_i$, $\rho \models_\Gamma P_i'$, and $\rho \models R$, letting $S = \mathcal{E}(e; P_i, \rho)$ and $S' = \mathcal{E}(e; P_i', \rho)$,
+        \[
+        |S \triangle S'| \le \Delta_{\mathrm{sym}}, \qquad \bigl||S| - |S'|\bigr| \le \Delta_{\mathrm{size}},
+        \]
+        and $\mathrm{priv} = \mathrm{false} \implies S = S'$ ($\Delta_{\mathrm{sym}} = \Delta_{\mathrm{size}} = 0$).
+    \end{itemize}
+    \item A numeric abstract tuple $\nu = (\mathrm{priv}, \delta, [\ell, u], \mathrm{int})$ with $\delta \ge 0$ and $\ell \le u$ satisfies $\mathcal{I}_{\mathrm{num}}(e, \nu; \Gamma, R)$ if:
+    \begin{itemize}
+        \item \emph{(Unary)} For every $P_i \subseteq V \setminus \{i\}$ and $\rho$ with $\rho \models_\Gamma P_i$ and $\rho \models R$, $x = \mathcal{E}(e; P_i, \rho)$ satisfies $\ell \le x \le u$, and $\mathrm{int} = \mathrm{true} \implies x \in \mathbb{Z}$.
+        \item \emph{(Relational)} For every $P_i \sim P_i'$ and $\rho$ with $\rho \models_\Gamma P_i$, $\rho \models_\Gamma P_i'$, and $\rho \models R$, letting $x = \mathcal{E}(e; P_i, \rho)$ and $x' = \mathcal{E}(e; P_i', \rho)$,
+        \[
+        |x - x'| \le \delta,
+        \]
+        and $\mathrm{priv} = \mathrm{false} \implies x = x'$ ($\delta = 0$).
+    \end{itemize}
+\end{enumerate}
+\end{definition}
+
+\subsection{Coupled Projection and Syntactic Predicate Lemmas}
+
+\begin{lemma}[Coupled Projection Transfer Bounds]
+\label{lem:proj}
+For any $\pi \in \mathfrak{S}_V$, threshold $k \in \mathbb{R}$ with $m = \max(0, \lfloor k \rfloor)$, and $S, S' \subseteq V$ satisfying $|S|, |S'| \le s_{\max}$, $|S \triangle S'| \le \Delta_{\mathrm{sym}}$, and $\bigl||S| - |S'|\bigr| \le \Delta_{\mathrm{size}}$, let $s' = \min(s_{\max}, m)$. Then:
+(1) for $0 \le b \le a$, $\Proj_\pi(\Proj_\pi(S, a), b) = \Proj_\pi(S, b)$;
+(2) $|\Proj_\pi(S, k)| \le s'$ and $\bigl||\Proj_\pi(S, k)| - |\Proj_\pi(S', k)|\bigr| \le \min(\Delta_{\mathrm{size}}, s')$; and
+(3) $|\Proj_\pi(S, k) \triangle \Proj_\pi(S', k)| \le \min(2\Delta_{\mathrm{sym}}, 2s')$.
+\end{lemma}
+\begin{proof}
+(1) For $0 \le \lfloor b \rfloor \le \lfloor a \rfloor$, the $\lfloor b \rfloor$ smallest elements under $\prec_\pi$ among the $\lfloor a \rfloor$ smallest elements of $S$ coincide with the $\lfloor b \rfloor$ smallest elements of $S$.
+(2) $|\Proj_\pi(S, k)| = \min(|S|, m) \in [0, s']$. Because $t \mapsto \min(t, m)$ is $1$-Lipschitz, $\bigl|\min(|S|, m) - \min(|S'|, m)\bigr| \le \bigl||S| - |S'|\bigr| \le \Delta_{\mathrm{size}}$, and two values in $[0, s']$ differ by at most $s'$.
+(3) For a single insertion $U_1 = U_0 \cup \{v\}$ ($v \notin U_0$): if $|U_0| < m$, $\Proj_\pi(U_1, k) = U_0 \cup \{v\}$ has symmetric difference $1 \le 2$ from $\Proj_\pi(U_0, k)$; if $|U_0| \ge m$, let $w$ be the $m$-th smallest element of $U_0$ under $\prec_\pi$, so $w \prec_\pi v$ leaves $\Proj_\pi$ unchanged (symmetric difference $0$) whereas $v \prec_\pi w$ yields $(\Proj_\pi(U_0, k) \cup \{v\}) \setminus \{w\}$ (symmetric difference $2$). By symmetry, a single deletion also alters $\Proj_\pi(\cdot, k)$ by symmetric difference at most $2$. For general $S, S'$ with $r = |S \triangle S'| \le \Delta_{\mathrm{sym}}$, choose a chain $S = U_0, U_1, \dots, U_r = S'$ with $|U_{t-1} \triangle U_t| = 1$. By the triangle inequality on symmetric differences,
+\begin{align*}
+&\bigl|\Proj_\pi(S, k) \triangle \Proj_\pi(S', k)\bigr| \\
+&\quad \le \sum_{t=1}^r \bigl|\Proj_\pi(U_{t-1}, k) \triangle \Proj_\pi(U_t, k)\bigr| \le 2r \le 2\Delta_{\mathrm{sym}}.
+\end{align*}
+Combining with $|A \triangle B| \le |A| + |B| \le 2s'$ proves (3).
+\end{proof}
+
+\begin{lemma}[Soundness of Syntactic Predicates]
+\label{lem:predicates}
+On canonical ASTs under $(\Gamma, R)$ and $\mathcal{F}_{\mathrm{local}}$:
+\begin{enumerate}
+    \item $\mathsf{only\_via}(e, e_{\mathrm{tgt}})$: if every occurrence of $\dslcode{P}$ in $e$ lies inside subtrees syntactically identical to $e_{\mathrm{tgt}}$ (and no inner loop binder of $e$ occurs free in $e_{\mathrm{tgt}}$), then $\mathcal{E}(e_{\mathrm{tgt}}; P_i, \rho) = \mathcal{E}(e_{\mathrm{tgt}}; P_i', \rho) \implies \mathcal{E}(e; P_i, \rho) = \mathcal{E}(e; P_i', \rho)$.
+    \item $\mathsf{local\_in}(e, v)$: if every occurrence of $\dslcode{P}$ in $e$ lies inside $\dslcode{P \& N}(v)$ (either operand order), then for $P_i \triangle P_i' = \{w\}$, $\mathcal{E}(e; P_i, \rho) \ne \mathcal{E}(e; P_i', \rho) \implies w \in N(\rho(v)) \Leftrightarrow \rho(v) \in N(w)$.
+    \item $\mathsf{excludes\_self}(e)$: if $e$ is constructed from $\dslcode{P}$ and $\dslcode{N(self)}$ via $\dslcode{project}$, $\dslcode{\&}$ (either side excluding $i$), $\dslcode{|}$ (both excluding $i$), or $\dslcode{-}$ (left side excluding $i$), then $i \notin \mathcal{E}(e; P_i, \rho)$.
+    \item $\mathsf{holds\_member}(e, v)$: if $(v : S_v) \in \Gamma$ and $e$ is built from $S_v$ via $\dslcode{\&}$ (both holding $v$), $\dslcode{|}$ (either holding $v$), or $e_1 \dslcode{ - N}(v)$ ($e_1$ holding $v$), then $\rho \models_\Gamma P_i \implies \rho(v) \in \mathcal{E}(e; P_i, \rho)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+All four claims follow by structural induction on $e$: (1) base subtrees $e_{\mathrm{tgt}}$ carry identical loop valuations and evaluate equally on $P_i, P_i'$, while constants and $\dslcode{P}$-free terms are invariant; (2) if $w \notin N(\rho(v))$, then $P_i \cap N(\rho(v)) = P_i' \cap N(\rho(v))$, making every leaf $\dslcode{P \& N}(v)$ invariant, and row symmetry in $\mathcal{F}_{\mathrm{local}}$ gives $w \in N(\rho(v)) \Leftrightarrow \rho(v) \in N(w)$; (3) $i \notin P_i$, $i \notin N(i)$, $\Proj_\pi(S,k) \subseteq S$, and set algebra preserve $i \notin S$; (4) $\rho \models_\Gamma P_i$ gives $\rho(v) \in \mathcal{E}(S_v; P_i, \rho)$, and irreflexivity $\rho(v) \notin N(\rho(v))$ preserves membership across $e_1 \setminus N(\rho(v))$.
+\end{proof}
+
+\subsection{Set and Numeric Domain Transfer Lemmas}
+
+\begin{lemma}[Soundness of Set-Domain Rules]
+\label{lem:set_rules}
+If subexpressions satisfy $\mathcal{I}_{\mathrm{set}}$ and $\mathcal{I}_{\mathrm{num}}$ under $(\Gamma, R)$, then every set transfer rule in $\DeriveGS$ preserves $\mathcal{I}_{\mathrm{set}}(\cdot; \Gamma, R)$.
+\end{lemma}
+\begin{proof}
+We check each set constructor:
+\begin{itemize}
+    \item \emph{Private neighbors $\dslcode{P}$:} Since $P_i \subseteq V \setminus \{i\}$, $|P_i| \le n-1$; for $P_i \sim P_i'$, $|P_i \triangle P_i'| \le 1$ and $\bigl||P_i| - |P_i'|\bigr| \le 1$, validating $(\mathrm{true}, n-1, 1, 1)$.
+    \item \emph{Noisy row $\dslcode{N}(e_0)$:} $e_0 \in \{\dslcode{self}, v_r\}$ evaluates to a fixed vertex under $\rho$, independent of $P_i$, with $|N(\mathcal{E}(e_0))| \le r_{\max}$ by Lemma~\ref{lem:sanitize}(1), validating $(\mathrm{false}, r_{\max}, 0, 0)$.
+    \item \emph{Projection $\dslcode{project}(e_S, e_k)$:} $\DeriveGS$ requires $e_k$ to be a public constant ($\mathrm{priv}=\mathrm{false}, \delta=0, \ell=u=k$); Lemma~\ref{lem:proj} yields $(\mathrm{priv}_S, s', \min(2\Delta_{\mathrm{sym}}(S), 2s'), \min(\Delta_{\mathrm{size}}(S), s'))$ where $s' = \min(s_{\max}(S), \max(0, \lfloor k \rfloor))$.
+    \item \emph{Binary operations $e_A \circ e_B$ ($\circ \in \{\cap, \cup, \setminus\}$):} Boolean algebra gives $(A \circ B) \triangle (A' \circ B') \subseteq (A \triangle A') \cup (B \triangle B')$, so $|(A \circ B) \triangle (A' \circ B')| \le \Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{sym}}(B) =: \Delta_{\mathrm{sym}}$. Unary size bounds $\min(s_A, s_B)$, $\min(s_A + s_B, n)$, and $s_A$ are immediate, and for $C = A \circ B$, $\bigl||C| - |C'|\bigr| \le |C \triangle C'| \le \Delta_{\mathrm{sym}}$ while $0 \le |C|, |C'| \le s_{\max}(C) \implies \bigl||C| - |C'|\bigr| \le s_{\max}(C)$, validating $\min(\Delta_{\mathrm{sym}}, s_{\max}(C))$.
+    \item \emph{Intersection size refinements ($\dslcode{\&}$):}
+    (a) If one side is $\dslcode{N}(v_r)$ with $R(v_r) = \mathrm{true}$ ($i \in N(\rho(v_r))$) and the other side $e_{\mathrm{other}}$ satisfies $\mathsf{excludes\_self}$ ($i \notin S_{\mathrm{other}}$ by Lemma~\ref{lem:predicates}(3)), then $S_{\mathrm{other}} \cap N(\rho(v_r)) \subseteq N(\rho(v_r)) \setminus \{i\}$, bounding its cardinality by $\max(0, r_{\max} - 1)$.
+    (b) If one side is $\dslcode{N}(v_r)$ where $(v_r : S_{v_r}) \in \Gamma$ with $S_{v_r} = \canon(e_{\mathrm{other}})$, then $\rho \models_\Gamma P_i \implies \rho(v_r) \in S_{\mathrm{other}}$ whereas $\rho(v_r) \notin N(\rho(v_r))$, so $S_{\mathrm{other}} \cap N(\rho(v_r)) \subseteq S_{\mathrm{other}} \setminus \{\rho(v_r)\}$ has cardinality at most $\max(0, s_{\max}(S_{\mathrm{other}}) - 1)$.
+    \item \emph{Fixed-side size-change refinement ($\mathsf{fixed\_side\_dsize}$):} Suppose $\Delta_{\mathrm{sym}}(B) = 0$, so $B = B'$ (the symmetric case $\Delta_{\mathrm{sym}}(A) = 0$ is identical). Let $X = A' \setminus A$ ($x = |X|$) and $Y = A \setminus A'$ ($y = |Y|$). Then $x, y \in \mathbb{Z}_{\ge 0}$, $x + y = |A \triangle A'| \le \Delta_{\mathrm{sym}}(A)$, and $|x - y| = \bigl||A'| - |A|\bigr| \le \Delta_{\mathrm{size}}(A)$. Adding gives $2\max(x, y) = (x + y) + |x - y| \le \Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{size}}(A)$, and integrality of $\max(x, y)$ yields $\max(x, y) \le \bigl\lfloor (\Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{size}}(A)) / 2 \bigr\rfloor$. Checking all four placements of fixed $B$:
+    \begin{align*}
+    |A' \cap B| - |A \cap B| &= |X \cap B| - |Y \cap B| \in [-y, x], \\
+    |A' \cup B| - |A \cup B| &= |X \setminus B| - |Y \setminus B| \in [-y, x], \\
+    |A' \setminus B| - |A \setminus B| &= |X \setminus B| - |Y \setminus B| \in [-y, x], \\
+    |B \setminus A'| - |B \setminus A| &= |A \cap B| - |A' \cap B| \in [-x, y].
+    \end{align*}
+    Every absolute difference is bounded by $\max(x, y) \le \bigl\lfloor (\Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{size}}(A)) / 2 \bigr\rfloor$.
+\end{itemize}
+Hence all set rules preserve $\mathcal{I}_{\mathrm{set}}$.
+\end{proof}
+
+\begin{lemma}[Soundness of Primitive Numeric, Convex, and Univariate Rules]
+\label{lem:num_rules}
+If subexpressions satisfy $\mathcal{I}_{\mathrm{set}}$ and $\mathcal{I}_{\mathrm{num}}$ under $(\Gamma, R)$, then every non-$\dslcode{sum}$ numeric rule in $\DeriveGS$ preserves $\mathcal{I}_{\mathrm{num}}(\cdot; \Gamma, R)$.
+\end{lemma}
+\begin{proof}
+We check each numeric construct:
+\begin{enumerate}
+    \item \emph{Atoms and matrix lookups:} Constants $c$, public scalars $\dslcode{D}, \dslcode{dmax}, \dslcode{n}$, and $\dslcode{A}(e_1, e_2)$ (whose node indices are fixed under $\rho$, with $A(\cdot,\cdot) \in [\ell_A, u_A]$ by Lemma~\ref{lem:sanitize}(1) as $\ell_A < 0 < u_A$ includes $A(j,j)=0$) are independent of $P_i$ ($\mathrm{priv}=\mathrm{false}, \delta=0$). For $\dslcode{size}(e_S)$, $|\mathcal{E}(e_S)| \in \mathbb{Z} \cap [0, s_{\max}(S)]$ and $\bigl||S|-|S'|\bigr| \le \Delta_{\mathrm{size}}(S)$; when $\mathsf{holds\_member}(e_S, v_r)$ holds for some $v_r \in \Gamma$ and $s_{\max}(S) \ge 1$, Lemma~\ref{lem:predicates}(4) ensures $\rho(v_r) \in S$, validating lower bound $\ell = 1$.
+    \item \emph{Arithmetic and Lipschitz functions:} Negation, $+$, and $-$ follow from interval arithmetic and the triangle inequality. For $a \cdot b$, with $M_a = \max(|\ell_a|, |u_a|)$ and $M_b = \max(|\ell_b|, |u_b|)$, extremes on $[\ell_a, u_a] \times [\ell_b, u_b]$ are attained at the four corners, and
+    \begin{align*}
+    |ab - a'b'| &= |(a - a')b + a'(b - b')| \\
+    &\le \delta_a M_b + M_a \delta_b \le \delta_a M_b + \delta_b M_a + \delta_a \delta_b,
+    \end{align*}
+    specializing to $|c|\delta_b$ (or $|c|\delta_a$) when one factor is a public constant $c$. For $a / b$, $\DeriveGS$ rejects private or non-constant divisors and intervals with $\ell_b \le 0 \le u_b$; hence $b = b'$ is constant with $|b| \ge m := \min(|\ell_b|, |u_b|) > 0$, giving $|a/b - a'/b'| \le \delta_a / m$. For $\dslcode{clip}(x, \ell_0, u_0)$ ($\ell_0 \le u_0$ public constants), clamping onto $[\ell_0, u_0]$ is $1$-Lipschitz with range width $u_0 - \ell_0$, giving $\min(\delta_x, u_0 - \ell_0)$; $\dslcode{min}$ and $\dslcode{max}$ satisfy $|\min(a,b)-\min(a',b')| \le \max(\delta_a, \delta_b)$ (and likewise for $\max$).
+    \item \emph{Discrete-convex $\dslcode{comb}(x, k)$ and $\dslcode{pow}(x, k)$ ($k \in \mathbb{Z}_{\ge 0}$):} $\DeriveGS$ enforces $\mathrm{int}_x = \mathrm{true}$ and $0 \le \ell_x \le u_x < \infty$. Since $x, x' \in \mathbb{Z}$, $|x - x'| \le \delta_x$ implies $|x - x'| \le \lceil \delta_x \rceil =: s$. On $\mathbb{Z}_{\ge 0}$, $g(t) = \binom{t}{k}$ and $g(t) = t^k$ are nondecreasing with nondecreasing forward differences $\Delta g(t) = g(t+1) - g(t) \ge 0$. Thus for any integers $\ell_x \le x_1 \le x_2 \le u_x$ with $x_2 - x_1 \le s$,
+    \begin{align*}
+    0 \le g(x_2) - g(x_1) &= \sum_{t=x_1}^{x_2-1} \Delta g(t) \le \sum_{t=\max(\ell_x, u_x - s)}^{u_x - 1} \Delta g(t) \\
+    &= g(u_x) - g\bigl(\max(\ell_x, u_x - s)\bigr).
+    \end{align*}
+    \item \emph{Exact univariate evaluation ($\mathsf{univariate}$):} Triggered only when $\mathsf{only\_via}(e, e_{\mathrm{tgt}})$ holds for a single integer count $e_{\mathrm{tgt}} = \dslcode{size}(e_S)$ and $\mathsf{\_eval\_at}$ succeeds on loop-free scalar operators. Then $\mathcal{E}(e; P_i, \rho) = g(X(P_i))$ where $g$ matches $\mathcal{E}$ operator-for-operator and $X(P_i) = |\mathcal{E}(e_S; P_i, \rho)| \in [\lceil \ell_X \rceil, \lfloor u_X \rfloor] \cap \mathbb{Z}$ shifts by $|X(P_i) - X(P_i')| \le \lceil \delta_X \rceil =: s$. Taking $\max_{|t_1 - t_2| \le s} |g(t_1) - g(t_2)|$ and range $[\min_t g(t), \max_t g(t)]$ over $t \in [\lceil \ell_X \rceil, \lfloor u_X \rfloor] \cap \mathbb{Z}$ is exact and sound.
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[Soundness of Bounded-Sum and All Four Refinements]
+\label{lem:sum_rules}
+Consider $e = \dslcode{sum}(e_b\ \dslcode{for}\ v\ \dslcode{in}\ e_d)$ under $(\Gamma, R)$. Suppose $\mathcal{I}_{\mathrm{set}}(e_d, \sigma_d; \Gamma, R)$ holds with $\sigma_d = (\mathrm{priv}_d, s_{\max}, \Delta_{\mathrm{sym}}, \Delta_{\mathrm{size}})$, and $\mathcal{I}_{\mathrm{num}}(e_b, \nu_b; \Gamma', R')$ holds under $\Gamma' = (\Gamma, v : \canon(e_d))$ and $R' = R[v \mapsto \mathrm{false}]$ (as well as $\nu_{b,v}$ under $R'_v = R[v \mapsto \mathrm{true}]$ when queried), where $\nu_b = (\mathrm{priv}_b, \delta_b, [\ell_b, u_b], \mathrm{int}_b)$ and $M_b = \max(|\ell_b|, |u_b|)$. Then the $\dslcode{sum}$ transfer rule of $\DeriveGS$ preserves $\mathcal{I}_{\mathrm{num}}(e, \nu_{\mathrm{sum}}; \Gamma, R)$.
+\end{lemma}
+\begin{proof}
+Fix $P_i \sim P_i'$ and $\rho$ satisfying $\rho \models_\Gamma P_i$, $\rho \models_\Gamma P_i'$, and $\rho \models R$. Write $S = \mathcal{E}(e_d; P_i, \rho)$, $S' = \mathcal{E}(e_d; P_i', \rho)$, and $b(P_i, j) = \mathcal{E}(e_b; P_i, \rho[v \mapsto j])$.
+
+\emph{Step 1: Unary interval and zero-diagonal elimination.}
+For each $j \in S$, $\rho[v \mapsto j] \models_{\Gamma'} P_i$ and $\rho[v \mapsto j] \models R'$, so $b(P_i, j) \in [\ell_b, u_b]$. Let $\mathrm{terms} = \max(0, s_{\max} - 1)$ if $\mathsf{zero\_diagonal\_pair}(e_b, v, \canon(e_d))$ holds, and $s_{\max}$ otherwise. When $\mathsf{zero\_diagonal\_pair}$ holds, $\canon(e_b) \in \{\dslcode{A}(u, v), \dslcode{A}(v, u)\}$ for an outer binder $(u : \canon(e_d)) \in \Gamma$ ($u \ne v$). By $\rho \models_\Gamma P_i$, $j_0 = \rho(u) \in S$ whenever $S$ is evaluated; if $S = \emptyset$ the sum is $0$, and if $S \ne \emptyset$ the diagonal term $j = j_0 \in S$ equals $A(j_0, j_0) = 0$ by Lemma~\ref{lem:sanitize}(1), leaving at most $|S| - 1 \le \max(0, s_{\max} - 1) = \mathrm{terms}$ potentially nonzero summands in $[\ell_b, u_b]$. Thus $\sum_{j \in S} b(P_i, j) \in [\min(0, \ell_b \cdot \mathrm{terms}),\, \max(0, u_b \cdot \mathrm{terms})]$ in all cases, and integrality holds if $\mathrm{int}_b = \mathrm{true}$.
+
+\emph{Step 2: Three-way relational decomposition and swap cost.}
+Decompose the sum difference across $S \setminus S'$, $S' \setminus S$, and $S \cap S'$:
+\begin{align}
+\Delta_\Sigma &:= \left|\sum_{j \in S} b(P_i, j) - \sum_{j \in S'} b(P_i', j)\right| \notag \\
+&= \Biggl|\sum_{j \in S \setminus S'} b(P_i, j) - \sum_{j \in S' \setminus S} b(P_i', j) \notag \\
+&\qquad + \sum_{j \in S \cap S'} \bigl(b(P_i, j) - b(P_i', j)\bigr)\Biggr|.
+\label{eq:sum_decomp}
+\end{align}
+For $j \in S \setminus S'$, $\rho[v \mapsto j] \models_{\Gamma'} P_i$ gives $b(P_i, j) \in [\ell_b, u_b]$; for $j \in S' \setminus S$, $\rho[v \mapsto j] \models_{\Gamma'} P_i'$ gives $b(P_i', j) \in [\ell_b, u_b]$; and for $j \in S \cap S'$, $\rho[v \mapsto j]$ is valid under both $P_i$ and $P_i'$, giving $|b(P_i, j) - b(P_i', j)| \le \delta_b$.
+
+Let $B_{\mathrm{bdry}} := \bigl|\sum_{j \in S \setminus S'} b(P_i, j) - \sum_{j \in S' \setminus S} b(P_i', j)\bigr|$. In general, $B_{\mathrm{bdry}} \le |S \triangle S'| M_b \le \Delta_{\mathrm{sym}} M_b$. Under replacement coupling ($\Delta_{\mathrm{sym}} = 2$ and $\Delta_{\mathrm{size}} \le 1$), $(a, c) := (|S \setminus S'|, |S' \setminus S|) \in \mathbb{Z}_{\ge 0}^2$ satisfies $a + c \le 2$ and $|a - c| \le 1$, leaving only $(0,0), (1,0), (0,1), (1,1)$: the first three have at most one term ($\le M_b$), while $(1,1)$ swaps $u_{\mathrm{out}} \in S \setminus S'$ for $u_{\mathrm{in}} \in S' \setminus S$ with both values in $[\ell_b, u_b]$, so $|b(P_i, u_{\mathrm{out}}) - b(P_i', u_{\mathrm{in}})| \le u_b - \ell_b$. Hence $B_{\mathrm{bdry}} \le \mathrm{swap} := \max(M_b, u_b - \ell_b)$ when replacement-coupled (and $\Delta_{\mathrm{sym}} M_b$ otherwise).
+
+\emph{Step 3: Four return branches.}
+\begin{enumerate}
+    \item \emph{Public summand ($\mathrm{priv}_b = \mathrm{false}$):} $\delta_b = 0$, so $\Delta_\Sigma = B_{\mathrm{bdry}} \le \mathrm{swap}$ (and $0$ if $\mathrm{priv}_d = \mathrm{false}$).
+    \item \emph{Domain-only privacy ($\mathrm{priv}_d = \mathrm{true}$ and $\mathsf{only\_via}(e_b, \canon(e_d))$):} If $S = S'$, then $B_{\mathrm{bdry}} = 0$ and Lemma~\ref{lem:predicates}(1) gives $b(P_i, j) = b(P_i', j)$ for all $j \in S$, so $\Delta_\Sigma = 0$. If $S \ne S'$, then $S \cap S'$ is a proper subset of either $S$ or $S'$, so $|S \cap S'| \le \max(0, s_{\max} - 1)$ and $\Delta_\Sigma \le \mathrm{swap} + \max(0, s_{\max} - 1)\delta_b$.
+    \item \emph{Symmetric own-row domain ($\canon(e_d) = \dslcode{P \& N(self)}$):} Let $\mathrm{changing} = \min(s_{\max}, r_{\max})$ if $\mathsf{local\_in}(e_b, v)$ holds and $s_{\max}$ otherwise. If $P_i = P_i'$, $\Delta_\Sigma = 0$; else let $P_i \triangle P_i' = \{w\}$ ($w \ne i$) and $C = \{j \in S \cap S' : b(P_i, j) \ne b(P_i', j)\}$. By Lemma~\ref{lem:predicates}(2), $\mathsf{local\_in}(e_b, v)$ implies $C \subseteq (S \cap S') \cap N(w)$, so $|C| \le \mathrm{changing}$. Since $S = P_i \cap N(i)$ and $S' = P_i' \cap N(i)$:
+    \begin{itemize}
+        \item If $w \notin N(i)$: $S = S'$, so $B_{\mathrm{bdry}} = 0$ and $\Delta_\Sigma \le \mathrm{changing} \cdot \delta_b$.
+        \item If $w \in N(i)$: $S \triangle S' = \{w\}$, and symmetry of $N$ gives $i \in N(w)$, so $\rho[v \mapsto w] \models R'_v$ ($R'_v(v) = \mathrm{true}$), bounding the single boundary term at $j = w$ by $M_{b,v} = \max(|\ell_{b,v}|, |u_{b,v}|)$. Moreover, $w \notin S \cap S'$ implies $|S \cap S'| \le \max(0, s_{\max} - 1)$, while $i \notin P_i \supseteq S \cap S'$ and $i \in N(w)$ imply $|(S \cap S') \cap N(w)| \le |N(w) \setminus \{i\}| \le \max(0, r_{\max} - 1)$. Hence when $\mathsf{local\_in}(e_b, v)$ holds, $|C| \le \max(0, \mathrm{changing} - 1)$, giving $\Delta_\Sigma \le M_{b,v} + \mathrm{inner} \cdot \delta_b$ with $\mathrm{inner} = \max(0, \mathrm{changing} - 1)$ (or $\mathrm{changing}$ if $\neg\mathsf{local\_in}$).
+    \end{itemize}
+    Taking $\max(\mathrm{changing} \cdot \delta_b,\, M_{b,v} + \mathrm{inner} \cdot \delta_b)$ bounds both cases.
+    \item \emph{General private sum:} $B_{\mathrm{bdry}} \le \Delta_{\mathrm{sym}} M_b$ and $|C| \le \mathrm{changing}$ yield $\Delta_\Sigma \le \Delta_{\mathrm{sym}} M_b + \mathrm{changing} \cdot \delta_b$.
+\end{enumerate}
+\end{proof}
+
+\section{Main Soundness and Unconditional Edge-LDP Theorems}
+\label{sec:main_theorems}
+
+\begin{theorem}[Global Soundness of $\DeriveGS$]
+\label{thm:supp_soundness}
+For any well-typed DSL program $\Pi$, sanitized public view $\tau$ satisfying $\mathcal{F}_{\mathrm{local}}$ with parameters $\theta_i = (n, D_i, \dhatmax, \varepsilon_1)$, and vertex permutation $\pi \in \mathfrak{S}_V$, if $\GS_{\mathrm{own}} = \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}}) < \infty$, then for all neighboring $P_i \sim P_i'$,
+\begin{equation}
+\bigl|\Pi_{\tau,\pi}(P_i) - \Pi_{\tau,\pi}(P_i')\bigr| \le \GS_{\mathrm{own}}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+By Proposition~\ref{prop:canon}, $\Pi$ unfolds to $e_\star = \canon(\Pi)$ with $\Pi_{\tau,\pi}(P_i) = \mathcal{E}_{\tau,\pi}(e_\star; P_i, \emptyset)$, and $\DeriveGS$ resolves assigned names identically to $\canon$. Simultaneous structural induction on $e_\star$ across all enclosing contexts $(\Gamma, R)$ via Lemmas~\ref{lem:set_rules}, \ref{lem:num_rules}, and \ref{lem:sum_rules} establishes $\mathcal{I}_{\mathrm{num}}(e_\star, \nu_\star; \emptyset, \emptyset)$ at the root, where $\nu_\star = (\mathrm{priv}_\star, \delta_\star, [\ell_\star, u_\star], \mathrm{int}_\star)$ and $\GS_{\mathrm{own}} = \delta_\star < \infty$. Because $\rho = \emptyset$ is vacuously valid under both $P_i$ and $P_i'$, Definition~\ref{def:invariants}(2) yields $\bigl|\Pi_{\tau,\pi}(P_i) - \Pi_{\tau,\pi}(P_i')\bigr| \le \delta_\star = \GS_{\mathrm{own}}$.
+\end{proof}
+
+\begin{theorem}[Unconditional Multi-Query Node-Level and Relationship-Level Edge-LDP]
+\label{thm:supp_ldp}
+Consider an untrusted curator and aggregator adaptively issuing $T$ queries, where round $t \in \{1, \dots, T\}$ sends each node $i$ public $\alpha^{(t)} \ge 0$, budget split $(\varepsilon_{1,i}^{(t)}, \varepsilon_{2,i}^{(t)}, \varepsilon_{3,i}^{(t)}) \in \mathbb{R}_{\ge 0}^3$ (possibly node-dependent; we drop $i$ when unambiguous), and contract $(\Pi^{(t)}, \mathsf{cert}^{(t)})$. Suppose each node $i \in V$ initializes $\Accountant_i$ with total budget $\varepsilon_{\mathrm{tot}} \ge 0$, releases lower-triangular RR bits $\mathbf{r}_i^{(t)} = (\mathrm{RR}_{\varepsilon_1^{(t)}}(a_{ik}))_{0 \le k < i}$ when $\varepsilon_1^{(t)} > 0$, and executes $\Pi^{(t)}$ via $\Proj_{\pi^{(t)}}$ (with fresh uniform $\pi^{(t)} \sim \mathrm{Unif}(\mathfrak{S}_V)$ drawn independently before reading $P_i$) only after $\Accountant_i$, $\Sanitize_i$, and $\VerifyCert$ all succeed and $\varepsilon_3^{(t)} > 0$ or $\GS_i^{(t)} = 0$ (outputting $\bot$ otherwise). Then:
+\begin{enumerate}
+    \item \emph{(Per-query guarantee)} Conditioned on any prior public history $\mathcal{H}_{t-1}$, node $i$'s round-$t$ output satisfies $\varepsilon_i^{(t)}$-node-level edge LDP with $\varepsilon_i^{(t)} = \varepsilon_{1,i}^{(t)} + \varepsilon_{2,i}^{(t)} + \varepsilon_{3,i}^{(t)}$. If all nodes comply, the global round-$t$ output satisfies, for each edge $\{u,v\}$ ($u > v$), $(\varepsilon_{1,u}^{(t)} + \varepsilon_{2,u}^{(t)} + \varepsilon_{2,v}^{(t)} + \varepsilon_{3,u}^{(t)} + \varepsilon_{3,v}^{(t)})$-relationship-level edge LDP; this is at most $\varepsilon_u^{(t)} + \varepsilon_v^{(t)}$ and equals $\varepsilon_1^{(t)} + 2\varepsilon_2^{(t)} + 2\varepsilon_3^{(t)}$ under a common split.
+    \item \emph{(Multi-query guarantee)} Across all $T$ adaptive rounds, node $i$'s full transcript $\mathcal{R}_i^{(1:T)}(\mathbf{a}_i)$ satisfies unconditional $\varepsilon_{\mathrm{tot}}$-node-level edge LDP, and when every node enforces budget $\varepsilon_{\mathrm{tot}}$, the global $n$-node transcript $\mathcal{R}^{(1:T)}(G)$ satisfies unconditional $2\varepsilon_{\mathrm{tot}}$-relationship-level edge LDP.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\emph{Part 1.} Fix round $t$, prior public history $\mathcal{H}_{t-1}$, node $i \in V$, and $\mathbf{a}_i \sim \mathbf{a}_i'$ differing at $a_{ij}$ ($j \ne i$). Since the curator and aggregator observe only $\mathcal{H}_{t-1}$ and public metadata, $(\alpha^{(t)}, \varepsilon_1^{(t)}, \varepsilon_2^{(t)}, \varepsilon_3^{(t)})$ is determined by $\mathcal{H}_{t-1}$. If $\Accountant_i$ rejects ($\varepsilon^{(t)} > B_i^{(t-1)}$), Lemma~\ref{lem:sanitize}(2) ensures both $\mathbf{a}_i$ and $\mathbf{a}_i'$ deterministically emit $\bot$ (density ratio $1 \le e^{\varepsilon^{(t)}}$). Otherwise $B_i^{(t)} = B_i^{(t-1)} - \varepsilon^{(t)} \ge 0$, and conditioned on $\mathcal{H}_{t-1}$ and other nodes' round-$t$ messages, the chain rule (sequential composition) writes node $i$'s round-$t$ transcript density as $p(y_i^{(t)} \mid \mathbf{a}_i)\, p(\mathbf{r}_i^{(t)} \mid \mathbf{a}_i)\, p(z_i^{(t)} \mid \mathbf{a}_i, \{y_j^{(t)}\}_{j \in V}, \tau_{\mathrm{raw}}^{(t)})$, where the last factor conditions on the published degrees and the payload containing $\mathbf{r}_i^{(t)}$:
+\begin{itemize}
+    \item For $y_i^{(t)}$: if $\varepsilon_2^{(t)} = 0$ (unused or reusing prior $\{y_u\}$), the ratio is $1$; if $\varepsilon_2^{(t)} > 0$, $|d_i - d_i'| = 1$ bounds the Laplace ratio of $y_i^{(t)} = d_i + \Lap(1/\varepsilon_2^{(t)})$ by $e^{\varepsilon_2^{(t)}}$~\cite[Thm.~3.6]{dwork2014algorithmic}. Run-time release selection on Chung--Lu graphs reads only $\{y_u^{(t)}\}$ and $\mathcal{H}_{t-1}$ (post-processing~\cite[Prop.~2.1]{dwork2014algorithmic}).
+    \item For $\mathbf{r}_i^{(t)}$: if $\varepsilon_1^{(t)} = 0$ (unused or reused), the ratio is $1$; if $\varepsilon_1^{(t)} > 0$, $\mathbf{r}_i^{(t)} = (\mathrm{RR}_{\varepsilon_1^{(t)}}(a_{ik}))_{0 \le k < i}$ depends on $a_{ij}$ in at most one coordinate ($k = j$ when $j < i$, and none when $j > i$), bounding the probability ratio by $e^{\varepsilon_1^{(t)}}$~\cite[Sec.~3.2]{imola2021locally}. All public derivations $D_i, \dhatmax$, $\tau = \Sanitize_i(\tau_{\mathrm{raw}}^{(t)})$, and \eqref{eq:supp_nam} are post-processing~\cite[Prop.~2.1]{dwork2014algorithmic}.
+    \item For $z_i^{(t)}$: by Lemma~\ref{lem:sanitize}(2), $\Sanitize_i$, $\VerifyCert$, and the check $\varepsilon_3^{(t)} > 0 \lor \GS_i^{(t)} = 0$ pass or output $\bot$ identically on $\mathbf{a}_i$ and $\mathbf{a}_i'$, and yield the same $\GS_i^{(t)} = \GS_{\mathrm{claim}}^{(t)} \ge \GS_{\mathrm{own}}^{(t)}$. When they pass, Lemma~\ref{lem:sanitize}(1) guarantees $\tau$ satisfies $\mathcal{F}_{\mathrm{local}}$, so for every fixed $\pi \in \mathfrak{S}_V$, Theorem~\ref{thm:supp_soundness} gives $|\Pi_{\tau,\pi}^{(t)}(P_i) - \Pi_{\tau,\pi}^{(t)}(P_i')| \le \GS_{\mathrm{own}}^{(t)} \le \GS_i^{(t)}$, whence $p(z_i^{(t)} \mid \mathbf{a}_i, \tau, \pi) \le e^{\varepsilon_3^{(t)}} p(z_i^{(t)} \mid \mathbf{a}_i', \tau, \pi)$ (including $\GS_i^{(t)} = 0$, where $\Pi_{\tau,\pi}^{(t)}(P_i) = \Pi_{\tau,\pi}^{(t)}(P_i')$ is point-mass identical). Because $\pi^{(t)} \sim \mathrm{Unif}(\mathfrak{S}_V)$ is drawn independently of $(\mathbf{a}_i, \tau)$, averaging over $\pi^{(t)}$ preserves the bound:
+    \begin{align*}
+    p(z_i^{(t)} \mid \mathbf{a}_i, \tau) &= \frac{1}{n!}\sum_{\pi \in \mathfrak{S}_V} p(z_i^{(t)} \mid \mathbf{a}_i, \tau, \pi) \\
+    &\le e^{\varepsilon_3^{(t)}} \frac{1}{n!}\sum_{\pi \in \mathfrak{S}_V} p(z_i^{(t)} \mid \mathbf{a}_i', \tau, \pi) \\
+    &= e^{\varepsilon_3^{(t)}} p(z_i^{(t)} \mid \mathbf{a}_i', \tau).
+    \end{align*}
+\end{itemize}
+Multiplying the three conditional factors yields $e^{\varepsilon_1^{(t)} + \varepsilon_2^{(t)} + \varepsilon_3^{(t)}}$. Under relationship-level adjacency~\cite[Def.~3]{imola2021locally} with all nodes complying, flipping one undirected edge $\{u,v\}$ with $u > v$ leaves $\mathbf{r}_v^{(t)}$ and all conditional factors of nodes $w \notin \{u,v\}$ unchanged (given the published $\{y_j^{(t)}\}_{j \in V}$ and $\tau_{\mathrm{raw}}^{(t)}$), altering only $(y_u^{(t)}, y_v^{(t)}, \mathbf{r}_u^{(t)}, z_u^{(t)}, z_v^{(t)})$, whose conditional ratios multiply to $e^{\varepsilon_{1,u}^{(t)} + \varepsilon_{2,u}^{(t)} + \varepsilon_{2,v}^{(t)} + \varepsilon_{3,u}^{(t)} + \varepsilon_{3,v}^{(t)}}$, refining the generic $2\varepsilon$ bound of~\cite[Prop.~1]{imola2021locally}.
+
+\emph{Part 2.} Let $\tilde{\varepsilon}_i^{(t)}(\mathcal{H}_{t-1})$ denote node $i$'s realized round-$t$ budget ($\varepsilon_i^{(t)}$ if $\varepsilon_i^{(t)} \le B_i^{(t-1)}$ and $0$ upon ledger rejection). By Definition~\ref{def:accountant}, $\sum_{t=1}^T \tilde{\varepsilon}_i^{(t)}(\mathcal{H}_{t-1}) = \varepsilon_{\mathrm{tot}} - B_i^{(T)} \le \varepsilon_{\mathrm{tot}}$ holds deterministically along every transcript trajectory $\mathcal{H}_T$. Since each $\varepsilon_i^{(t)}$ is chosen adaptively from $\mathcal{H}_{t-1}$, chaining the conditional bounds from $t = 1$ to $T$ by the chain rule (pure-DP privacy filter~\cite{rogers2016privacy}) bounds the joint $T$-round likelihood ratio at node $i$ by $\exp\bigl(\sum_{t=1}^T \tilde{\varepsilon}_i^{(t)}(\mathcal{H}_{t-1})\bigr) \le e^{\varepsilon_{\mathrm{tot}}}$. For an undirected edge $\{u,v\}$ when all nodes enforce $\varepsilon_{\mathrm{tot}}$, round $t$ contributes at most $\tilde{\varepsilon}_u^{(t)} + \tilde{\varepsilon}_v^{(t)}$ by Part~1 (a rejecting endpoint releases nothing), summing over $t = 1, \dots, T$ to at most $2\varepsilon_{\mathrm{tot}}$. All bounds assume exact Laplace sampling; implementations should use a floating-point-safe sampler~\cite{mironov2012significance}.
+\end{proof}
+
+\begin{remark}[Pre-Clipped Edge Releases]
+\label{rem:preclip}
+Theorem~\ref{thm:supp_ldp} states the RR release directly over unclipped lower-triangular bits $(a_{ik})_{k < i}$ (matching the main text and both release modes, where local degree clipping $Q_i = \Proj_\pi(P_i, D_i)$ occurs only inside $\Pi^{(t)}$, the RR message never depends on $\pi$, and $\mathbb{E}[A(j,k)] = a_{jk}$ is exact). If a deployment instead clips $P_i$ to $D_i$ \emph{prior} to applying RR (as in communication-reduced NAM-DPRD variants~\cite{imola2022communication,guo2025nam}), uniform order projection $\Proj_\sigma(P_i, D_i)$ can swap one entering and one evicted neighbor when $|P_i| \ge D_i$, altering up to two bits in $(0, \dots, i-1)$; retaining $\varepsilon_1^{(t)}$-edge LDP on that pre-clipped RR message then requires either non-promoting append clipping~\cite{imola2022communication} (sensitivity $1$) or calibrating bit-level RR to $\varepsilon_1^{(t)}/2$.
+\end{remark}
+
+\bibliographystyle{IEEEtran}
+{\newcommand{\BIBdecl}{\setlength{\parskip}{0pt}\setlength{\itemsep}{2.4pt}}\bibliography{references}}
+
+\end{document}

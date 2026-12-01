@@ -11,6 +11,12 @@
 \usepackage{url}
 \let\labelindent\relax
 \usepackage{enumitem}
+\renewcommand{\ttdefault}{lmtt}
+\setlength{\emergencystretch}{1em}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{5pt plus 2pt minus 2pt}
 \newlength{\ieeeindent}
 \setlength{\ieeeindent}{1em}
 \setlist[itemize]{wide=\ieeeindent, labelsep=0.45em, topsep=1pt, itemsep=0pt, parsep=0pt}
@@ -27,7 +33,8 @@
   {0.4em}
   {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
 \theoremstyle{ieeeitalic}
-\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
 
 \renewenvironment{proof}[1][\proofname]{\par
   \pushQED{\qed}%
@@ -53,18 +60,20 @@
 
 \title{CertiCount: Certifying LLM-Synthesized Estimators for Locally Private Graph Counting}
 
-\author{\IEEEauthorblockN{Anonymous Authors}
-\IEEEauthorblockA{Affiliation Placeholder\\
-Email: placeholder@domain.org}}
+\author{\IEEEauthorblockN{Lan Li, Yingpeng Sang\IEEEauthorrefmark{1}}
+\IEEEauthorblockA{\normalfont\upshape
+School of Computer Science and Engineering, Sun Yat-sen University, Guangzhou 510006, China\\
+\IEEEauthorrefmark{1}Corresponding author\\
+lilan37@mail2.sysu.edu.cn, sangyp@mail.sysu.edu.cn}}
 
 \maketitle
 
 \begin{abstract}
-Recent studies have demonstrated the ability of Large Language Models (LLMs) in processing graph queries, yet substructure counting remains challenging in scalability and accuracy due to combinatorial miscounting and context overflow. Incorporating sensitive neighbor lists into node-agent prompts also introduces severe privacy risks: noise calibrated to an ideal rule's global sensitivity ($\GS$) fails to protect erratic LLM outputs, while unverified curator rules preclude safe extensibility. This paper, for the first time, introduces verifier-guided LLM code generation into agent-based differential privacy (DP) tasks, decoupling query synthesis from deterministic local execution under $\varepsilon$-edge local DP (LDP). Unlike multi-agent frameworks relying on prompt-based node counting and preset rules, the proposed \textsc{CertiCount} framework tasks an untrusted curator agent with synthesizing estimators in a restricted graph-LDP domain-specific language (DSL) over public metadata, paired with diagnostic repair and synthetic-graph simulation. Moreover, \textsc{CertiCount} is the first to enforce node-verifiable sensitivity certification against an untrusted LLM designer, statically deriving $\GS$ bounds via abstract interpretation that each node re-derives before LLM-free execution. Extensive experiments on six real-world datasets---including the first empirical privacy audit of multi-agent LDP execution---validate \textsc{CertiCount}, outperforming multi-agent LLM baselines, approaching expert estimators, eliminating empirical sensitivity violations, and enabling zero-shot certified synthesis for unseen subgraph queries.
+Large language models (LLMs) simplify natural-language graph querying, yet substructure counting remains challenging in scalability and accuracy due to combinatorial miscounting and context overflow. Incorporating sensitive neighbor lists into node-agent prompts also introduces severe privacy risks: noise calibrated to an ideal rule's global sensitivity ($\GS$) fails to protect erratic LLM outputs, while unverified curator rules preclude safe extensibility. To support trustworthy multi-party cooperative analytics, this paper introduces verifier-guided LLM code generation into agent-based differential privacy (DP), decoupling query synthesis from deterministic local execution under $\varepsilon$-edge local DP (LDP). \textsc{CertiCount} tasks an untrusted curator agent with synthesizing estimators in a restricted graph-LDP domain-specific language (DSL) over public metadata, paired with diagnostic repair and synthetic-graph simulation. To our knowledge, \textsc{CertiCount} is the first framework to enforce node-verifiable sensitivity certification against an untrusted LLM designer, statically deriving $\GS$ bounds via abstract interpretation that each node re-derives before execution. Experiments on six real-world datasets---including an empirical privacy audit of multi-agent LDP execution---show that \textsc{CertiCount} outperforms multi-agent LLM baselines, approaches expert estimators, eliminates empirical sensitivity violations, and generalizes zero-shot to unseen subgraph queries.
 \end{abstract}
 
 \begin{IEEEkeywords}
-local differential privacy, graph substructure counting, program synthesis, sensitivity analysis, large language models
+local differential privacy, cooperative graph analytics, substructure counting, program synthesis, sensitivity certification
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -72,40 +81,40 @@ local differential privacy, graph substructure counting, program synthesis, sens
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.91\textwidth]{figures/CertiCount.png}
-\vspace{-2pt}
-\caption{End-to-end \textsc{CertiCount} architecture: offline verifier-guided synthesis, diagnostic repair, and simulation gating on the untrusted curator server (zero privacy budget), certified contract dispatch via the budget and release controller, and local node verification ($\VerifyCert$) with deterministic execution on trusted servers (aborting on understated certificates).}
+\includegraphics[width=0.98\textwidth]{figures/CertiCount.png}
+\vspace{-5pt}
+\caption{End-to-end \textsc{CertiCount} workflow: offline verifier-guided DSL synthesis, diagnostic repair, and zero-budget simulation gating on the untrusted curator, certified contract dispatch, and local node verification ($\VerifyCert$) prior to deterministic execution.}
 \label{fig:arch}
-\vspace{-4pt}
+\vspace{-5pt}
 \end{figure*}
 
-Counting small graph substructures---such as node degrees, $k$-stars, wedges, and triangles---is fundamental to characterizing connectivity, clustering, and interaction patterns across social, communication, and biological networks~\cite{imola2021locally,he2025robust}. With large language models (LLMs) as natural-language interfaces~\cite{wang2023can,chen2024graphwiz}, analysts seek to pose ad-hoc graph queries without engineering algorithms per task. Yet edges encode confidential relationships, so edge local differential privacy ($\varepsilon$-edge LDP)~\cite{imola2021locally,imola2022communication} keeps each neighbor list local and perturbs all outgoing messages. Such analytics is inherently a \emph{multi-party cooperative} computation: an analyst poses the query, a curator designs the estimator, an aggregator combines reports, and many data owners compute locally---yet no party may see raw edges, and no party can trust the others' code or claims.
+Counting small graph substructures (degrees, $k$-stars, wedges, triangles) characterizes connectivity and clustering in social, communication, and biological networks~\cite{imola2021locally,he2025robust}. Using large language models (LLMs) as natural-language interfaces~\cite{wang2023can,chen2024graphwiz}, analysts seek ad-hoc graph queries without engineering per-task algorithms. Because edges encode confidential ties, edge local differential privacy ($\varepsilon$-edge LDP)~\cite{imola2021locally,imola2022communication} keeps neighbor lists local and perturbs outgoing messages. Such analytics is inherently a \emph{multi-party cooperative} computation: an analyst poses the query, a curator designs the estimator, an aggregator combines reports, and data owners compute locally---yet no party may see raw edges or trust another's code or claims.
 
-Existing paradigms trade extensibility against trustworthiness. Classical $\varepsilon$-edge LDP protocols~\cite{imola2021locally,imola2022communication,he2025robust,guo2025nam} achieve high utility via degree bounding and bias-corrected edge releases, yet require experts to derive unbiased estimators and global sensitivity ($\GS$) bounds per pattern. Multi-agent LLM frameworks such as PSC~\cite{zhang2026psc} automate counting with an untrusted curator LLM that formulates rules, a controller that splits $\varepsilon = \varepsilon_1 + \varepsilon_2 + \varepsilon_3$, and node LLM agents that count local patterns over private neighbor lists before adding $\Lap(\GS/\varepsilon_3)$ noise. Placing LLMs in rule formulation and private execution, however, raises three challenges:
+Existing paradigms trade extensibility against trustworthiness. Classical $\varepsilon$-edge LDP protocols~\cite{imola2021locally,imola2022communication,he2025robust,guo2025nam} achieve strong utility via degree bounding and bias-corrected releases, yet require experts to derive unbiased estimators and global sensitivity ($\GS$) bounds per pattern. Multi-agent LLM frameworks like PSC~\cite{zhang2026psc} automate counting via an untrusted curator LLM formulating rules, a controller splitting $\varepsilon = \varepsilon_1 + \varepsilon_2 + \varepsilon_3$, and node LLM agents counting local patterns before adding $\Lap(\GS/\varepsilon_3)$ noise. Placing LLMs in rule formulation and private execution, however, raises three challenges:
 \begin{itemize}
     \item \textbf{Unreliable counting and context bottlenecks.} LLMs miscount over long contexts~\cite{liu2023lost}, and serializing neighbor lists and dense randomized-response (RR) noisy edges overflows context windows as graphs scale~\cite{zhang2026psc}.
-    \item \textbf{Invalidated privacy under black-box execution.} $\Lap(\GS/\varepsilon_3)$ noise guarantees $\varepsilon_3$-edge LDP only if the pre-noise mapping has sensitivity at most $\GS$~\cite{dwork2014algorithmic}, which erratic node LLM outputs break.
+    \item \textbf{Broken privacy in black-box execution.} $\Lap(\GS/\varepsilon_3)$ noise guarantees $\varepsilon_3$-edge LDP only if the pre-noise mapping has sensitivity at most $\GS$~\cite{dwork2014algorithmic}, which erratic node LLM outputs break.
     \item \textbf{Untrusted synthesis and statistical degeneracy.} The curator's logic or claimed $\GS$ may be wrong, risking silent privacy violations; even privacy-valid programs degenerate if they apply non-linear combinatorics to RR rows without bias correction.
 \end{itemize}
 
-To address these challenges, we propose \textsc{CertiCount} (Fig.~\ref{fig:arch}), a verifier-guided synthesis and certified execution framework built on a strict separation of duties: \emph{the LLM designs, the system certifies, and nodes execute code}. Working offline on public metadata (query description and node count $n$), an untrusted curator LLM writes candidate estimators in a restricted graph-LDP domain-specific language (DSL). Building on established edge-LDP primitives---RR releases, per-node edge clipping~\cite{imola2022communication}, and unbiased noisy adjacency matrices (NAM-DPRD)~\cite{guo2025nam}---\textsc{CertiCount} repairs drafts with deterministic syntax, sensitivity, semantic, and small-graph falsification checkers. A static analyzer ($\DeriveGS$) derives $\GS$ bounds via abstract interpretation, zero-budget simulation on public synthetic graphs~\cite{holme2002growing,chung2002connected} filters degenerate estimators, and each node re-derives the sensitivity certificate ($\VerifyCert$) before deterministic local execution. The certified program thus acts as a machine-checkable contract between mutually distrusting parties, and the checker diagnostics turn LLM--verifier interaction into a cooperative design loop. Our contributions are:
+We propose \textsc{CertiCount} (Fig.~\ref{fig:arch}), a verifier-guided synthesis and certified execution framework built on a strict separation of duties: \emph{the LLM designs, the system certifies, and nodes execute code}. Offline on public metadata (query and $n$), an untrusted curator LLM synthesizes estimators in a typed graph-LDP domain-specific language (DSL) whose primitives include RR rows, per-node edge clipping~\cite{imola2022communication}, and unbiased noisy adjacency matrices (NAM-DPRD)~\cite{guo2025nam}; the certified program then serves as a checkable contract across distrusting parties. Our contributions are:
 \begin{itemize}
-    \item \textbf{Synthesizing LLM Code for Agent-Based DP:} To our knowledge, \textsc{CertiCount} is the first framework to introduce verifier-guided LLM code generation into agent-based DP tasks, decoupling natural-language query synthesis from zero-LLM deterministic local execution under $\varepsilon$-edge LDP.
-    \item \textbf{Certifying Node Sensitivity and Selecting Estimators:} We establish the first node-verifiable sensitivity certification against an untrusted LLM designer via a restricted graph-LDP DSL, abstract-interpretation $\GS$ derivation, local certificate re-derivation, and zero-budget simulation that filters statistically degenerate estimators.
-    \item \textbf{Repairing Drafts with Diagnostics and Auditing LDP:} Stage-specific checker diagnostics raise certified yield at lower LLM cost; on six real-world datasets---featuring the first empirical privacy audit of multi-agent LDP execution---\textsc{CertiCount} eliminates sensitivity violations, approaches expert estimators, and generalizes zero-shot to unseen queries.
+    \item \textbf{Synthesizing LLM Code for Agent-Based DP:} We decouple natural-language query synthesis from LLM-free deterministic node execution via verifier-guided code generation under $\varepsilon$-edge LDP.
+    \item \textbf{Certifying Node Sensitivity and Selecting Estimators:} A static analyzer ($\DeriveGS$) derives $\GS$ bounds via abstract interpretation, each node re-verifies them locally ($\VerifyCert$), and zero-budget simulation on public synthetic graphs~\cite{holme2002growing,chung2002connected} filters degenerate estimators, enforcing privacy against an untrusted curator.
+    \item \textbf{Repairing Drafts with Diagnostics and Auditing LDP:} Stage-specific checker diagnostics boost certified yield at lower LLM cost, and a statistical audit of node reports exposes empirical LDP violations in LLM-based node execution.
 \end{itemize}
 
 \section{Related Work}
 \label{sec:related}
 
 \parhead{Counting Graph Substructures under Edge-LDP.}
-Unlike centralized graph DP~\cite{dwork2014algorithmic}, $\varepsilon$-edge LDP perturbs adjacency lists locally at each user. To reduce the bias of one-round RR graphs, Imola et al.~\cite{imola2021locally} introduced two-round triangle and $k$-star protocols under a noisy maximum degree, and later per-node edge clipping~\cite{imola2022communication}. Subsequent works advanced vertex-centric triangle estimation~\cite{he2025robust}, unbiased noisy adjacency matrices (NAM-DPRD)~\cite{guo2025nam}, and interactive protocols for fixed patterns~\cite{chen2026power}. Rather than introducing new randomized primitives, \textsc{CertiCount} embeds edge clipping and NAM-DPRD into a verifiable DSL to automate estimator synthesis.
+Because one-round RR inflates motif counts, $\varepsilon$-edge LDP protocols combine multi-round interaction~\cite{imola2021locally,chen2026power}, degree bounding---from noisy maxima~\cite{imola2021locally} to per-node edge clipping~\cite{imola2022communication}---and bias-corrected estimators such as vertex-centric triangle rules~\cite{he2025robust} and NAM-DPRD~\cite{guo2025nam}. \textsc{CertiCount} instead exposes edge clipping and NAM-DPRD as DSL primitives, automating per-query estimator and $\GS$ derivation.
 
-\parhead{Applying LLMs to Graph Analytics and Multi-Agent Privacy.}
-Prior works apply LLMs to graph tasks via graph encodings, instruction tuning, and multi-agent collaboration~\cite{wang2023can,chen2024graphwiz,hu2024scalable}, yet LLMs remain brittle on exact counting and long edge-list contexts~\cite{liu2023lost}. PSC~\cite{zhang2026psc} embeds $\varepsilon$-edge LDP into a multi-agent LLM framework where node agents count local substructures before Laplace perturbation. Empirical DP auditing lower-bounds privacy loss via Clopper--Pearson intervals~\cite{jagielski2020auditing} or classifiers~\cite{bichsel2021dpsniper}; we use it to show that node LLMs violate nominal sensitivity bounds, whereas \textsc{CertiCount} removes LLMs from private execution.
+\parhead{LLMs for Graph Analytics and Multi-Agent DP.}
+Graph prompting, tuning, and multi-agent pipelines~\cite{wang2023can,chen2024graphwiz,hu2024scalable} ease querying, yet LLMs miscount and degrade over long edge-list contexts~\cite{liu2023lost}. Under $\varepsilon$-edge LDP, PSC~\cite{zhang2026psc} delegates local counting to node LLMs before Laplace noise; we apply statistical DP auditing~\cite{jagielski2020auditing,bichsel2021dpsniper} to test whether such execution preserves its nominal guarantee (Sec.~\ref{sec:rq1}).
 
 \parhead{Verifying and Synthesizing DP Programs.}
-LightDP~\cite{zhang2017lightdp} and Fuzzi~\cite{zhang2019fuzzi} verify centralized DP via relational type systems and logics, CheckDP~\cite{wang2020checkdp} unifies proof generation with counterexample search, and DPGen~\cite{wang2021dpgen} synthesizes noise mechanisms from noise-free imperative code. Meanwhile, Self-Refine~\cite{madaan2023selfrefine} and Reflexion~\cite{shinn2023reflexion} revise LLM outputs via self-critique without soundness guarantees, whereas VeriGuard~\cite{miculicich2025veriguard} and DPCheatSheet~\cite{chu2025dpcheatsheet} pair LLM coding with static checks or worked examples. \textsc{CertiCount} instead synthesizes decentralized graph-LDP estimators under an untrusted curator with node-re-derived $\GS$ certificates.
+Formal DP tools verify or synthesize \emph{centralized} mechanisms via relational types and logics (LightDP~\cite{zhang2017lightdp}, Fuzzi~\cite{zhang2019fuzzi}) or counterexample-guided search (CheckDP~\cite{wang2020checkdp}, DPGen~\cite{wang2021dpgen}), assuming a single trusted executor. Conversely, iterative LLM refinement~\cite{madaan2023selfrefine,shinn2023reflexion} lacks soundness, and checker- or example-guided coding (VeriGuard~\cite{miculicich2025veriguard}, DPCheatSheet~\cite{chu2025dpcheatsheet}) ignores decentralized trust. \textsc{CertiCount} bridges both via node-verified $\GS$ certificates under an untrusted curator.
 
 \section{System and Threat Model}
 \label{sec:model}
@@ -116,12 +125,13 @@ Let $G=(V,E)$ be an undirected unweighted simple graph with $n=|V|$ nodes $\{0,\
 \parhead{Defining Node-Level $\varepsilon$-Edge LDP and Splitting Budgets.}
 Following~\cite{imola2021locally,zhang2026psc}, $\mathbf{a}_i, \mathbf{a}_i' \in \{0,1\}^n$ are neighboring ($\mathbf{a}_i \sim \mathbf{a}_i'$) if they differ in one bit. Node $i$'s joint transcript $\mathcal{R}_i(\mathbf{a}_i)$ satisfies node-level $\varepsilon$-edge LDP if $\Pr[\mathcal{R}_i(\mathbf{a}_i) \in \mathcal{O}] \le e^{\varepsilon}\Pr[\mathcal{R}_i(\mathbf{a}_i') \in \mathcal{O}]$ for all $\mathbf{a}_i \sim \mathbf{a}_i'$ and measurable $\mathcal{O}$. \textsc{CertiCount} partitions $\varepsilon = \varepsilon_1 + \varepsilon_2 + \varepsilon_3$ (setting unused steps to $0$ and rescaling):
 (1) \emph{Degree release ($\varepsilon_2$)}: node $i$ publishes $y_i = d_i + \Lap(1/\varepsilon_2)$, yielding per-node edge-clipping bound $D_i = \lfloor \max(y_i, 0) + \alpha \rfloor$~\cite{imola2022communication} ($\alpha \ge 0$) and global $\dhatmax = \min(n-1, \max_j \lfloor \max(y_j, 0) \rfloor)$;
-(2) \emph{Edge release ($\varepsilon_1$)}: lower-triangular bits are perturbed by Warner's RR with flip probability $1/(1+e^{\varepsilon_1})$, forming either symmetric $\dhatmax$-projected noisy rows $N(\cdot)$ or the unbiased NAM-DPRD matrix~\cite{guo2025nam} over $D_i$-clipped lists, where $A(j,j)=0$ and for $j \neq k$ with RR bit $\tilde{a}_{jk} \in \{0,1\}$,
+(2) \emph{Edge release ($\varepsilon_1$)}: lower-triangular bits are perturbed by Warner's RR with flip probability $1/(1+e^{\varepsilon_1})$, forming either symmetric $\dhatmax$-projected noisy rows $N(\cdot)$ or the unbiased NAM-DPRD matrix~\cite{guo2025nam}. RR always acts on the unclipped vector $\mathbf{a}_i$; clipping $Q_i = \Proj_\pi(P_i, D_i)$ occurs only inside $\Pi$, so $\mathbb{E}[A(j,k)] = a_{jk}$. Here $A(j,j)=0$ and for $j \neq k$ with lower-triangular RR bit $\tilde{a}_{jk} = \tilde{a}_{kj} \in \{0,1\}$,
+{\abovedisplayskip=4pt\belowdisplayskip=4pt
 \begin{equation}
 A(j,k) = \frac{\tilde{a}_{jk}(e^{\varepsilon_1}+1)-1}{e^{\varepsilon_1}-1} \in \Bigl\{-\frac{1}{e^{\varepsilon_1}-1},\, \frac{e^{\varepsilon_1}}{e^{\varepsilon_1}-1}\Bigr\};
 \label{eq:nam}
-\end{equation}
-(3) \emph{Local count ($\varepsilon_3$)}: node $i$ reports $z_i = \Pi(P_i) + \Lap(\GS_i/\varepsilon_3)$ for public post-processing aggregation, where $\GS_i$ is the node-verified sensitivity of Sec.~\ref{sec:cert}. Node-level $(\varepsilon_1+\varepsilon_2+\varepsilon_3)$-edge LDP holds by adaptive sequential composition~\cite{dwork2014algorithmic} under two explicit premises: (P1) $\DeriveGS$'s bound satisfies $|\Pi_{\tau,\pi}(P_i)-\Pi_{\tau,\pi}(P_i')| \le \GS_{\mathrm{own}}$ for all $P_i \sim P_i'$, orders $\pi$, and public views $\tau$ (all $y_j$, RR outputs) meeting $\mathcal{F}$ (Sec.~\ref{sec:cert}); and (P2) within one run, all \texttt{project} calls at node $i$ share one uniform vertex order $\pi$ independent of $(\mathbf{a}_i, \tau)$. Under relationship-level accounting~\cite[Def.~3]{imola2021locally}---where one undirected edge $(u,v)$ alters both $\mathbf{a}_u$ and $\mathbf{a}_v$ while lower-triangular RR perturbs $(u,v)$ once---the conservative joint budget across transcripts is $\varepsilon_1 + 2\varepsilon_2 + 2\varepsilon_3$.
+\end{equation}}%
+(3) \emph{Local count ($\varepsilon_3$)}: node $i$ reports $z_i = \Pi(P_i) + \Lap(\GS_i/\varepsilon_3)$ ($0$ if $\GS_i = 0$) for post-processing aggregation, using node-verified $\GS_i$ and a local budget ledger $B_i \le \varepsilon_{\mathrm{tot}}$ (Sec.~\ref{sec:cert}; reusing its own published $y_i$ or RR bits costs $0$). Theorem~\ref{thm:privacy} bounds the per-query and cumulative loss at node level and under relationship-level accounting~\cite[Def.~3]{imola2021locally}.
 
 \section{\textsc{CertiCount} Design}
 \label{sec:design}
@@ -129,7 +139,7 @@ A(j,k) = \frac{\tilde{a}_{jk}(e^{\varepsilon_1}+1)-1}{e^{\varepsilon_1}-1} \in \
 \subsection{System Overview}
 \label{sec:overview}
 
-Fig.~\ref{fig:arch} illustrates the workflow. In \emph{offline synthesis} ($0$ privacy budget), the curator LLM runs two repair loops of up to three drafts---one for projected noisy rows $N(\cdot)$, one for the unbiased matrix $A(\cdot,\cdot)$, both also admitting programs over $P$ only. Certified candidates are simulated on public Holme--Kim~\cite{holme2002growing} graphs to discard degenerate estimators and fix the budget split. In \emph{online execution}, if both an $N$- and an $A$-candidate survive with $\varepsilon_2 > 0$, nodes first publish $\{y_i\}$ and the selector picks the release with lower simulated error on Chung--Lu~\cite{chung2002connected} graphs. Each node then runs $\VerifyCert$, executes the AST on $P_i$, and adds $\Lap(\GS_i/\varepsilon_3)$ noise.
+Fig.~\ref{fig:arch} summarizes the workflow. In \emph{offline synthesis} ($0$ budget), the curator runs two verifier-guided repair loops, one targeting projected RR rows $N(\cdot)$ and one the unbiased matrix $A(\cdot,\cdot)$ (both admitting $P$-only code), and certified candidates are simulated on public synthetic graphs (Sec.~\ref{sec:selection}). In \emph{online execution}, the selector picks a release from $\{y_i\}$; each node then runs $\VerifyCert$, evaluates the AST on $P_i$, and adds $\Lap(\GS_i/\varepsilon_3)$ noise.
 
 \subsection{Graph-LDP DSL and Deterministic Interpreter}
 \label{sec:dsl}
@@ -151,7 +161,7 @@ Branching, unbounded loops, indexing, private division, and mixing \texttt{N} wi
 \dslcode{\textbf{return} 0.5*\textbf{sum}(\textbf{size}(Q \& N(j)) \textbf{for} j \textbf{in} Q)} & $\triangleright~ \tfrac{1}{2}\sum_{j \in Q_i} |Q_i \cap N(j)|$ \\
 \dslcode{\textbf{aggregate}: total / 3} & $\triangleright~ \hat{f} = \max(0, \tfrac{1}{3}\sum_i z_i)$ \\
 \midrule
-\multicolumn{2}{@{}l@{}}{\textbf{(b) Matrix estimator} \textit{(unbiased NAM-DPRD $A(j,k)$, $A(j,j)=0$)}} \\
+\multicolumn{2}{@{}l@{}}{\textbf{(b) Matrix estimator} \textit{(unbiased NAM-DPRD $A(j,k)$)}} \\
 \dslcode{Q = \textbf{project}(P, D)} & $\triangleright~ Q_i = \Proj_\pi(P_i, D_i)$ \\
 \dslcode{\textbf{return} \textbf{sum}(\textbf{sum}(A(j,k) \textbf{for} k \textbf{in} Q) \textbf{for} j \textbf{in} Q)} & $\triangleright~ \sum_{j,k \in Q_i} A(j,k)$ \\
 \dslcode{\textbf{aggregate}: total / 6} & $\triangleright~ \hat{f} = \max(0, \tfrac{1}{6}\sum_i z_i)$ \\
@@ -159,7 +169,45 @@ Branching, unbounded loops, indexing, private division, and mixing \texttt{N} wi
 \end{tabular*}}\par\vspace{2.5pt}
 
 \parhead{Projecting Sets under Coupled Random Orders.}
-Independent random subsets across multiple \texttt{project} calls can violate replacement sensitivity on nested expressions. To enforce Premise (P2), our coupled operator $\Proj_\pi$ draws a single uniform permutation $\pi$ of $V$ prior to reading $P_i$ and retains the first $\lfloor k \rfloor$ vertices of $S$ under $\pi$. Thus $\Proj_\pi(\Proj_\pi(S, a), b) = \Proj_\pi(S, b)$ for $b \le a$. Adding $v$ to $S$ leaves $\Proj_\pi(S,k)$ unchanged or inserts $v$ and evicts at most its last element, so $P_i \sim P_i'$ alters $\Proj_\pi(P_i, D_i)$ by at most one vertex swap; chaining such steps under the same $\pi$ gives $|\Proj_\pi(S,k) \triangle \Proj_\pi(S',k)| \le 2|S \triangle S'|$.
+Independent random subsets across multiple \texttt{project} calls can violate replacement sensitivity on nested expressions. Accordingly, our coupled operator $\Proj_\pi$ draws a single uniform permutation $\pi$ of $V$ independently prior to reading $P_i$ and retains the first $\lfloor k \rfloor$ vertices of $S$ under $\pi$. Thus $\Proj_\pi(\Proj_\pi(S, a), b) = \Proj_\pi(S, b)$ for $b \le a$. Adding $v$ to $S$ leaves $\Proj_\pi(S,k)$ unchanged or inserts $v$ and evicts at most its last element, so $P_i \sim P_i'$ alters $\Proj_\pi(P_i, D_i)$ by at most one vertex swap; chaining such steps under the same $\pi$ gives $|\Proj_\pi(S,k) \triangle \Proj_\pi(S',k)| \le 2|S \triangle S'|$.
+
+\begin{table*}[t]
+\centering
+\caption{Mean relative error $\RE$ ($\downarrow$) across six datasets at $\varepsilon=2$: code references GT-PSC and GT-Certi ($0..99$), PSC (Qwen3) ($10$ runs/cell), and \textsc{CertiCount} ($20$ designs $\times$ $100$ paired runs; $80\%$--$100\%$ acceptance/cell). Bold: lowest $\RE$ among LLM methods.}
+\label{tab:rq1}
+\scriptsize
+\renewcommand{\arraystretch}{0.91}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+\raisebox{-1.2ex}[0pt][0pt]{Task} & \raisebox{-1.2ex}[0pt][0pt]{Method} & \multicolumn{6}{c}{Datasets} & \raisebox{-1.2ex}[0pt][0pt]{Avg.} \\
+\cmidrule(lr){3-8}
+ & & \multicolumn{1}{c}{CU} & \multicolumn{1}{c}{Do} & \multicolumn{1}{c}{ML} & \multicolumn{1}{c}{CS} & \multicolumn{1}{c}{EE} & \multicolumn{1}{c}{PM} & \\
+\midrule
+ & GT-PSC & 0.0216 & 0.0169 & 0.0116 & 0.0249 & 0.0057 & 0.0030 & 0.0140 \\
+\raisebox{-1.2ex}[0pt][0pt]{Degree} & PSC (Qwen3) & 5.4178 & 23.4054 & 2.5344 & 18.4318 & 30.5186 & 104.1606 & 30.7448 \\
+ & GT-Certi & 0.0216 & 0.0169 & 0.0116 & 0.0249 & 0.0057 & 0.0030 & 0.0140 \\
+ & \textsc{CertiCount} & \textbf{0.0217} & \textbf{0.0178} & \textbf{0.0126} & \textbf{0.0252} & \textbf{0.0086} & \textbf{0.0045} & \textbf{0.0151} \\
+\midrule
+ & GT-PSC & 0.1408 & 0.0863 & 0.0850 & 0.2002 & 0.0499 & 0.0443 & 0.1011 \\
+\raisebox{-1.2ex}[0pt][0pt]{2-star} & PSC (Qwen3) & 0.5816 & 0.4306 & 0.3686 & 0.5081 & 0.4382 & 0.8761 & 0.5339 \\
+ & GT-Certi & 0.0985 & 0.0608 & 0.0388 & 0.1067 & 0.0250 & 0.0074 & 0.0562 \\
+ & \textsc{CertiCount} & \textbf{0.0985} & \textbf{0.0608} & \textbf{0.0388} & \textbf{0.1067} & \textbf{0.0250} & \textbf{0.0074} & \textbf{0.0562} \\
+\midrule
+ & GT-PSC & 0.6632 & 0.3125 & 0.2686 & 0.6120 & 0.1918 & 0.1227 & 0.3618 \\
+\raisebox{-1.2ex}[0pt][0pt]{3-star} & PSC (Qwen3) & 1.1591 & 0.6915 & 0.7404 & 0.8065 & 0.8697 & 1.1177 & 0.8975 \\
+ & GT-Certi & 0.4195 & 0.1783 & 0.0645 & 0.2984 & 0.0402 & 0.0087 & 0.1683 \\
+ & \textsc{CertiCount} & \textbf{0.4195} & \textbf{0.1783} & \textbf{0.0645} & \textbf{0.2984} & \textbf{0.0402} & \textbf{0.0087} & \textbf{0.1683} \\
+\midrule
+ & GT-PSC & 0.9386 & 0.8655 & 0.4137 & 1.6135 & 0.4012 & 0.9738 & 0.8677 \\
+\raisebox{-1.2ex}[0pt][0pt]{Triangle} & PSC (Qwen3) & 1.1349 & 1.0827 & 0.8857 & 2.4979 & 0.8934 & \multicolumn{1}{c}{---$^\dagger$} & 1.2989$^\dagger$ \\
+ & GT-Certi & 0.5233 & 0.4185 & 0.1545 & 0.8204 & 0.2625 & 0.1263 & 0.3842 \\
+ & \textsc{CertiCount} & \textbf{0.8537} & \textbf{0.6119} & \textbf{0.2296} & \textbf{1.3722} & \textbf{0.2666} & \textbf{0.2744} & \textbf{0.6014} \\
+\bottomrule
+\end{tabular}
+\par\vspace{1.5pt}{\centering\scriptsize $^\dagger$PSC (Qwen3) overflows the node context on PM Triangle; its Avg.\ spans CU--EE (where \textsc{CertiCount} averages $0.6668$).\par}
+\vspace{-6pt}
+\end{table*}
 
 \subsection{Static Sensitivity Derivation and Node Verification}
 \label{sec:cert}
@@ -167,7 +215,7 @@ Independent random subsets across multiple \texttt{project} calls can violate re
 Given public parameters $\theta_i = (n, D_i, \dhatmax, \varepsilon_1)$ and graph invariants $\mathcal{F}$ (bounded symmetric rows and irreflexive $P_i$), static analyzer $\DeriveGS$ propagates abstract bounds on the AST:
 \begin{itemize}
     \item \textbf{Set Domain:} Each set $S$ tracks $\sigma(S) = (\mathrm{priv},\allowbreak s_{\max},\allowbreak \Delta_{\mathrm{sym}},\allowbreak \Delta_{\mathrm{size}})$, where the last three entries bound $|S|$, $|S \triangle S'|$, and $\bigl||S|-|S'|\bigr|$ under $P_i \sim P_i'$:
-    {\footnotesize
+    {\footnotesize\abovedisplayskip=3pt\belowdisplayskip=3pt
     \begin{equation*}
     \begin{aligned}
     \sigma(\dslcode{P}) &= (\mathrm{true},\, n-1,\, 1,\, 1), \\
@@ -178,98 +226,69 @@ Given public parameters $\theta_i = (n, D_i, \dhatmax, \varepsilon_1)$ and graph
     with $s' = \min(s_{\max}, \lfloor k \rfloor)$ and $\mathrm{priv}, \Delta_{\cdot}$ taken from $\sigma(S)$. Intersecting a private set $S$ with a public set $T$ ($\Delta_{\mathrm{sym}}(T)=0$) tightens the size change to $\lfloor (\Delta_{\mathrm{sym}}(S) + \Delta_{\mathrm{size}}(S))/2 \rfloor$, so $|\texttt{project}(P, D) \cap N(j)|$ changes by at most $1$.
     \item \textbf{Numeric Domain:} Each number tracks $(\mathrm{priv},\allowbreak \delta,\allowbreak [\ell, u],\allowbreak \mathrm{int})$, refined by three rules.
     (i) \emph{Univariate exact evaluation}: if \texttt{P} enters only via one integer count $X = \texttt{size}(S) \in [\ell, u]$, the analyzer computes $\max_{|x-y|\le \Delta_{\mathrm{size}}(S)} |g(x)-g(y)|$ exactly, giving $\binom{D_i-1}{k-1}$ for \texttt{comb(size(Q), k)} and exact bounds for degree polynomials.
-    (ii) \emph{Replacement-coupled sums}: a vertex swap in a sum with public terms in $[\ell, u]$ costs $\max(|\ell|, |u|, u-\ell)$; with $A(j,j)=0$ this gives $2(D_i-1)\bigl(1 + \tfrac{2}{e^{\varepsilon_1}-1}\bigr)$ for matrix triangles.
-    (iii) \emph{Row symmetry}: \texttt{P \& N(self)} changes only if the flipped $v \in N(\texttt{self})$; then $\texttt{self} \in N(v)$, so sets excluding \texttt{self} meet $N(v)$ in $\le \dhatmax - 1$ vertices. Although synthesis rejects own-row reads (Sec.~\ref{sec:selection}), $\VerifyCert$ must certify any program, including PSC rules and fuzzed drafts.
+    (ii) \emph{Replacement-coupled sums}: a vertex swap in a sum with public terms in $[\ell, u]$ costs $\max(|\ell|, |u|, u-\ell)$, giving $2(D_i-1)\bigl(1 + \tfrac{2}{e^{\varepsilon_1}-1}\bigr)$ for matrix triangles.
+    (iii) \emph{Row symmetry}: \texttt{P \& N(self)} changes only if the flipped $v \in N(\texttt{self})$; then $\texttt{self} \in N(v)$, so sets excluding \texttt{self} meet $N(v)$ in $\le \dhatmax - 1$ vertices. Synthesis rejects own-row reads (Sec.~\ref{sec:selection}), whereas $\VerifyCert$ covers arbitrary inputs (e.g., PSC rules).
 \end{itemize}
 
-For fixed $\tau$ meeting $\mathcal{F}$ and $\pi$, every rule is sound: $(S \circ T) \triangle (S' \circ T') \subseteq (S \triangle S') \cup (T \triangle T')$; for public $T$ and $S' = (S \cup X) \setminus Y$, $|S' \cap T|$ moves by $\le \max(|X|,|Y|) \le (\Delta_{\mathrm{sym}}+\Delta_{\mathrm{size}})/2$; \texttt{clip}/\texttt{min}/\texttt{max} are $1$-Lipschitz, \texttt{comb}/\texttt{pow} nondecreasing convex on $\mathbb{Z}_{\ge 0}$, and in (ii) exchanged public terms differ by $\le u-\ell$. By induction, (P1) reduces to implementation fidelity, tested in Sec.~\ref{sec:rq2} via audit, falsification, and fuzzing.
+Inlining single-assignment bindings yields a canonical AST $e_\star$, and structural induction on $e_\star$ ensures $|\Pi_{\tau,\pi}(P_i) - \Pi_{\tau,\pi}(P_i')| \le \DeriveGS(\Pi, \theta_i, \mathcal{F})$ for every $\tau$ meeting $\mathcal{F}$, order $\pi$, and $P_i \sim P_i'$. Soundness follows from coupled-swap chaining on $\Proj_\pi$, subadditivity of $\triangle$ across binary set ops, $1$-Lipschitzness of \texttt{clip}/\texttt{min}/\texttt{max}, convexity of \texttt{comb}/\texttt{pow} on $\mathbb{Z}_{\ge 0}$, and partitioning $S, S'$ into $S \setminus S'$, $S' \setminus S$, and $S \cap S'$ for rules~(ii)--(iii) (with $|S \cap S'| \le s_{\max}-1$ when $S \ne S'$).
 
-\parhead{Verifying Certificates Independently at Nodes.}
-Given $(\Pi, \mathsf{cert})$ with $\mathsf{cert} = (\mathrm{digest}(\Pi), \theta_i, \mathcal{F}, \GS_{\mathrm{claim}})$, each node runs $\VerifyCert$ to check the SHA-256 digest and $\theta_i$, enforce $\GS_{\mathrm{claim}} \in [0, \infty)$, reject invariants outside its locally enforced set $\mathcal{F}_{\mathrm{local}}$, and recompute $\GS_{\mathrm{own}} = \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}})$, aborting if $\GS_{\mathrm{claim}} < \GS_{\mathrm{own}}$; otherwise the node calibrates its noise with $\GS_i := \GS_{\mathrm{claim}} \ge \GS_{\mathrm{own}}$.
+\parhead{Sanitizing Views and Verifying Certificates.}
+Before reading $P_i$, node $i$ checks its ledger ($\varepsilon_i \le B_i$, deducting $\varepsilon_i = \varepsilon_1+\varepsilon_2+\varepsilon_3$ or aborting) and sanitizes $\tau$ for $\mathcal{F}_{\mathrm{local}}$: in $N$-mode it drops self-loops, keeps mutual edges $v \in N(u) \land u \in N(v)$, and aborts if any $|N(u)| > \dhatmax$; in $A$-mode it sets $A(j,k)$ from lower-triangular RR bits via \eqref{eq:nam}. On $\mathsf{cert} = (\mathrm{digest}(\Pi), \theta_i, \mathcal{F}, \GS_{\mathrm{claim}})$, $\VerifyCert$ checks the SHA-256 digest, $\theta_i$, $\GS_{\mathrm{claim}} \in [0, \infty)$, and $\mathcal{F} \subseteq \mathcal{F}_{\mathrm{local}}$, derives $\GS_{\mathrm{own}} = \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}})$, and sets $\GS_i := \GS_{\mathrm{claim}}$, aborting if $\GS_i < \GS_{\mathrm{own}}$ or ($\GS_i > 0 \land \varepsilon_3 = 0$).
 
-\begin{proposition}[Conditional Node-Level Edge-LDP]
-\label{prop:privacy}
-Under Premises (P1)--(P2), for any curator output $(\Pi, \mathsf{cert})$, executing $\Pi$ at node $i$ only after $\VerifyCert$ succeeds satisfies $(\varepsilon_1+\varepsilon_2+\varepsilon_3)$-edge LDP across the full node transcript.
-\end{proposition}
+\begin{theorem}[Edge-LDP]
+\label{thm:privacy}
+Under an untrusted curator and aggregator, if node $i$ answers adaptive queries only after passing these checks, each query (given public history) satisfies $\varepsilon_i$-node-level edge LDP and the transcript $\varepsilon_{\mathrm{tot}}$; if all nodes do, each edge $\{u,v\}$ ($u>v$) incurs relationship-level cost $\le \varepsilon_u+\varepsilon_v$ per query ($\varepsilon_1+2\varepsilon_2+2\varepsilon_3$ for common splits) and $2\varepsilon_{\mathrm{tot}}$ overall.
+\end{theorem}
 \begin{proof}
-Let $\mathbf{a}_i, \mathbf{a}_i'$ differ at $a_{ij}$, $j \ne i$. $(\Pi, \mathsf{cert})$, $\alpha$, and the split use only public data, and the run-time choice only $\{y_j\}$. Given other nodes' messages, node $i$'s transcript density is $p(y_i \mid \mathbf{a}_i)\,p(\mathbf{r}_i \mid \mathbf{a}_i)\,p(z_i \mid \mathbf{a}_i, \tau)$ for RR bits $\mathbf{r}_i$ and public view $\tau$. The first ratio is $\le e^{\varepsilon_2}$ as $d_i$ has sensitivity $1$~\cite[Thm.~3.6]{dwork2014algorithmic}; the second is $\le e^{\varepsilon_1}$ as at most one bit of $\mathbf{r}_i = \mathrm{RR}((a_{ik})_{k<i})$ depends on $a_{ij}$~\cite[Sec.~3.2]{imola2021locally}; $D_i$, $\dhatmax$, row projection, and \eqref{eq:nam} are post-processing~\cite[Prop.~2.1]{dwork2014algorithmic}. $\VerifyCert$ and $\GS_i$ read only $(\Pi, \mathsf{cert}, \tau)$, so aborts coincide; otherwise, for each fixed $\pi$, (P1) and $\GS_{\mathrm{own}} \le \GS_i$ bound the Laplace ratio by $e^{\varepsilon_3}$, and by (P2) averaging over the same uniform $\pi$ preserves it. For an edge $(u,v)$, $u>v$, only the $y_u, y_v, \mathbf{r}_u, z_u, z_v$ factors change, giving $\varepsilon_1+2\varepsilon_2+2\varepsilon_3$~\cite[Prop.~1]{imola2021locally}.
+Given public history and $\mathbf{a}_i \sim \mathbf{a}_i'$ differing at $a_{ij}$ ($j \ne i$), $(\Pi, \mathsf{cert})$, $\alpha$, and the split are fixed, while selection reads only $\{y_j\}$. Ledger failure ($\varepsilon_i > B_i$) aborts identically ($0$ loss); else, given others' messages, $p(y_i, \mathbf{r}_i, z_i \mid \mathbf{a}_i)$ factors across Steps~(1)--(3). Step~(1) costs $\le \varepsilon_2$ ($\GS(d_i)=1$~\cite[Thm.~3.6]{dwork2014algorithmic}) and Step~(2) $\le \varepsilon_1$ ($\mathbf{r}_i = \mathrm{RR}((a_{ik})_{k<i})$ flips $\le 1$ bit, if $j<i$~\cite[Sec.~3.2]{imola2021locally}), with $D_i$, $\dhatmax$, sanitization, and \eqref{eq:nam} as post-processing~\cite[Prop.~2.1]{dwork2014algorithmic}. Since pre-checks and $\GS_i$ read only $(\Pi, \mathsf{cert})$ and public outputs, aborts match; when accepted, $\mathcal{F}_{\mathrm{local}}$ holds and $\GS_{\mathrm{own}} \le \GS_i$ bounds the Laplace ratio by $e^{\varepsilon_3}$ per $\pi$ ($1$ if $\GS_i=0$), thus over uniform $\pi$. For $\{u,v\}$ ($u>v$), given $(y,\mathbf{r})$, $\mathbf{r}_v$ and factors of $w \notin \{u,v\}$ are unchanged, leaving $(y_u, y_v, \mathbf{r}_u, z_u, z_v)$ at cost $\le \varepsilon_u+\varepsilon_v$ (cf.~\cite[Prop.~1]{imola2021locally}); chaining under $\textstyle\sum_t \tilde{\varepsilon}_i^{(t)} \le \varepsilon_{\mathrm{tot}}$~\cite{dwork2014algorithmic} gives $\varepsilon_{\mathrm{tot}}$ and $2\varepsilon_{\mathrm{tot}}$.
 \end{proof}
-
-\begin{table*}[t]
-\centering
-\caption{Mean relative error $\RE$ ($\downarrow$) across six datasets at $\varepsilon=2$: PSC (Qwen3) ($10$ runs/cell), code baselines GT-PSC and GT-DSL (runs $0..99$), and \textsc{CertiCount} ($20$ designs $\times$ $100$ paired runs; synthesis acceptance $80\%$--$100\%$ per cell).}
-\label{tab:rq1}
-\scriptsize
-\renewcommand{\arraystretch}{1.0}
-\setlength{\tabcolsep}{8pt}
-\begin{tabular}{ccrrrrrrr}
-\toprule
-\raisebox{-1.2ex}[0pt][0pt]{Task} & \raisebox{-1.2ex}[0pt][0pt]{Method} & \multicolumn{6}{c}{Datasets} & \raisebox{-1.2ex}[0pt][0pt]{Avg.} \\
-\cmidrule(lr){3-8}
- & & \multicolumn{1}{c}{CU} & \multicolumn{1}{c}{Do} & \multicolumn{1}{c}{ML} & \multicolumn{1}{c}{CS} & \multicolumn{1}{c}{EE} & \multicolumn{1}{c}{PM} & \\
-\midrule
- & GT-PSC & 0.9386 & 0.8655 & 0.4137 & 1.6135 & 0.4012 & 0.9738 & 0.8677 \\
-\raisebox{-1.2ex}[0pt][0pt]{Triangle} & GT-DSL & \textbf{0.5233} & \textbf{0.4185} & \textbf{0.1545} & \textbf{0.8204} & \textbf{0.2625} & \textbf{0.1263} & \textbf{0.3842} \\
- & PSC (Qwen3) & 1.1349 & 1.0827 & 0.8857 & 2.4979 & 0.8934 & \multicolumn{1}{c}{---$^\dagger$} & 1.2989$^\dagger$ \\
- & \textsc{CertiCount} & 0.8537 & 0.6119 & 0.2296 & 1.3722 & 0.2666 & 0.2744 & 0.6014 \\
-\midrule
- & GT-PSC & \textbf{0.0216} & \textbf{0.0169} & \textbf{0.0116} & \textbf{0.0249} & \textbf{0.0057} & \textbf{0.0030} & \textbf{0.0140} \\
-\raisebox{-1.2ex}[0pt][0pt]{Degree} & GT-DSL & \textbf{0.0216} & \textbf{0.0169} & \textbf{0.0116} & \textbf{0.0249} & \textbf{0.0057} & \textbf{0.0030} & \textbf{0.0140} \\
- & PSC (Qwen3) & 5.4178 & 23.4054 & 2.5344 & 18.4318 & 30.5186 & 104.1606 & 30.7448 \\
- & \textsc{CertiCount} & 0.0217 & 0.0178 & 0.0126 & 0.0252 & 0.0086 & 0.0045 & 0.0151 \\
-\midrule
- & GT-PSC & 0.1408 & 0.0863 & 0.0850 & 0.2002 & 0.0499 & 0.0443 & 0.1011 \\
-\raisebox{-1.2ex}[0pt][0pt]{2-star} & GT-DSL & \textbf{0.0985} & \textbf{0.0608} & \textbf{0.0388} & \textbf{0.1067} & \textbf{0.0250} & \textbf{0.0074} & \textbf{0.0562} \\
- & PSC (Qwen3) & 0.5816 & 0.4306 & 0.3686 & 0.5081 & 0.4382 & 0.8761 & 0.5339 \\
- & \textsc{CertiCount} & \textbf{0.0985} & \textbf{0.0608} & \textbf{0.0388} & \textbf{0.1067} & \textbf{0.0250} & \textbf{0.0074} & \textbf{0.0562} \\
-\midrule
- & GT-PSC & 0.6632 & 0.3125 & 0.2686 & 0.6120 & 0.1918 & 0.1227 & 0.3618 \\
-\raisebox{-1.2ex}[0pt][0pt]{3-star} & GT-DSL & \textbf{0.4195} & \textbf{0.1783} & \textbf{0.0645} & \textbf{0.2984} & \textbf{0.0402} & \textbf{0.0087} & \textbf{0.1683} \\
- & PSC (Qwen3) & 1.1591 & 0.6915 & 0.7404 & 0.8065 & 0.8697 & 1.1177 & 0.8975 \\
- & \textsc{CertiCount} & \textbf{0.4195} & \textbf{0.1783} & \textbf{0.0645} & \textbf{0.2984} & \textbf{0.0402} & \textbf{0.0087} & \textbf{0.1683} \\
-\bottomrule
-\end{tabular}
-\par\vspace{2pt}{\centering\scriptsize $^\dagger$PSC (Qwen3) overflows node prompt context on PM Triangle; its Avg.\ spans CU--EE (where \textsc{CertiCount} averages $0.6668$). GT-PSC and GT-DSL coincide run by run on Degree (Sec.~\ref{sec:rq1}).\par}
-\vspace{-4pt}
-\end{table*}
 
 \subsection{Noise-Aware Candidate Selection and Iterative Repair}
 \label{sec:selection}
 
-Privacy certification alone cannot prevent statistical degeneracy: e.g., a \emph{Triangle-Edge} program summing \texttt{clip(size(Q \& N(j)), 0, 1)} over \texttt{j in Q} passes certification and is exact on noiseless rows, yet RR false edges drive almost every indicator to $1$. Moreover, biased low-$\GS$ rows $N(\cdot)$ and unbiased higher-$\GS$ matrix $A(\cdot,\cdot)$ prevail in different density regimes. \textsc{CertiCount} applies two zero-budget post-processing simulations:
-(1) \emph{Design-time gate}: candidates are simulated ($8$ trials/graph) on six public Holme--Kim~\cite{holme2002growing} graphs of size $n$ (degrees $\{4,8,16\} \times$ triad probabilities $\{0.1,0.6\}$), discarding any candidate with geometric-mean $\RE \ge 1.0$ (refusing release if none remain) and fixing the budget split;
-(2) \emph{Run-time choice}: if $N$- and $A$-candidates share the chosen split with $\varepsilon_2 > 0$, after publishing $\{y_i\}$ the selector simulates both on three Chung--Lu~\cite{chung2002connected} graphs with expected degrees $\max(y_i, 0)$ before executing $\varepsilon_1$ and $\varepsilon_3$.
+Privacy certification alone cannot prevent statistical degeneracy: e.g., a \emph{Triangle-Edge} program summing \texttt{clip(size(Q \& N(j)), 0, 1)} over \texttt{j in Q} passes certification and is exact on noiseless rows, yet RR false edges drive most indicators to $1$. Moreover, biased low-$\GS$ rows $N(\cdot)$ and unbiased higher-$\GS$ matrix $A(\cdot,\cdot)$ prevail in different density regimes. \textsc{CertiCount} uses two zero-budget simulations:
+(1) \emph{Design-time gate}: candidates are simulated ($8$ trials/graph) on six public Holme--Kim~\cite{holme2002growing} graphs of size $n$ (degrees $\{4,8,16\} \times$ triad probabilities $\{0.1,0.6\}$), discarding candidates with geometric-mean $\RE \ge 1.0$ (refusing release if none remain) and fixing the budget split;
+(2) \emph{Run-time choice}: if $N$- and $A$-candidates share the chosen split with $\varepsilon_2 > 0$, after publishing $\{y_i\}$ the selector simulates both on three Chung--Lu~\cite{chung2002connected} graphs with expected degrees $\max(y_i, 0)$ before running $\varepsilon_1$ and $\varepsilon_3$.
 
 \parhead{Repairing Drafts Iteratively with Verifier Guidance.}
-Each synthesis loop ($\le 3$ drafts) normalizes formatting and executes six ordered deterministic checks:
+Each synthesis loop ($\le 3$ drafts) normalizes formatting and runs six ordered deterministic checks:
 (1) \emph{Syntax \& Type} (AST validation with syntax hints);
 (2) \emph{Deduplication} (canonical digest match);
-(3) \emph{Release \& Self-Row} (enforcing $N$- vs.\ $A$-mode separation and rejecting noisy self-lookups \texttt{N(self)} or \texttt{A(self,$\cdot$)} since node $i$ holds exact \texttt{P});
-(4) \emph{Sensitivity Tightness} (rejecting an unbounded $\GS$, or one that grows when $n$ is replaced by $4n$ under fixed $D_i, \dhatmax$);
+(3) \emph{Release \& Self-Row} ($N$- vs.\ $A$-mode separation, rejecting noisy self-lookups \texttt{N(self)} or \texttt{A(self,$\cdot$)} since node $i$ holds exact \texttt{P});
+(4) \emph{Sensitivity Tightness} (rejecting unbounded $\GS$ or bounds that grow under $n \mapsto 4n$ at fixed $D_i, \dhatmax$);
 (5) \emph{Noiseless Semantics} (exact match with brute-force counts on $30$ noiseless public graphs); and
-(6) \emph{Small-Graph Falsifier} (verifying no edge flip exceeds $\GS$ across all symmetric graphs at $(n=5, \dhatmax=3)$ and $500$ random symmetric graphs at $(n=7, \dhatmax=4)$ over all projection orders).
-Upon failure, the base prompt stays fixed and rejected drafts with stage-specific diagnostics are appended to a fresh single-turn call.
+(6) \emph{Small-Graph Falsifier} (checking no edge flip exceeds $\GS$ across all symmetric graphs at $(n=5, \dhatmax=3)$ and $500$ random symmetric graphs at $(n=7, \dhatmax=4)$ over all projection orders).
+Upon failure, the base prompt stays fixed and rejected drafts with stage diagnostics are appended to a fresh call.
 
 \section{Evaluation}
 \label{sec:eval}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_eps_sweep.pdf}
+\vspace{-7pt}
+\caption{Average $\RE$ on \texttt{CU} and \texttt{Do} across $\varepsilon \in [1,3]$ (log scale). \textsc{CertiCount} replays its $\varepsilon=2$ designs; \textbf{GT-DSL} runs bare $\dhatmax$-projected expert code without per-node clipping $D_i$ or release selection.}
+\label{fig:eps}
+\vspace{-7pt}
+\end{figure*}
+
 \subsection{Experimental Setup}
 \label{sec:setup}
 
-We evaluate six real-world networks from PSC~\cite{zhang2026psc}: Contiguous USA (\texttt{CU}, $n=49$), Dolphins (\texttt{Do}, $62$), Les Mis\'{e}rables (\texttt{ML}, $77$), Ca-sandi\_auths (\texttt{CS}, $86$), Email-Enron-only (\texttt{EE}, $143$), and \emph{C.~elegans} (\texttt{PM}, $453$) at default budget $\varepsilon=2$~\cite{he2025robust,zhang2026psc}. The clipping slack $\alpha=5$ was fixed once by a pilot on \texttt{CU}/\texttt{Do} with expert programs; over $\alpha \in \{0,2,5,10,20\}$ it also minimizes the geometric-mean $\RE$ of expert $k$-star and triangle estimators on the four held-out graphs ($0.080$ vs.\ $0.089$--$0.210$). The curator uses \texttt{Qwen3-8B} (thinking mode, temperature $0.6$). We separate \emph{design repetitions} ($20$ syntheses/cell; $30$ in RQ3) from \emph{noise repetitions} ($100$ runs per accepted design on seeds $0..99$, with code baselines paired on the same seeds), reporting relative error $\RE = |\hat{f} - f| / \max(f, 0.001n)$~\cite{imola2022communication,zhang2026psc}.
+We evaluate six real-world networks from PSC~\cite{zhang2026psc}: Contiguous USA (\texttt{CU}, $n=49$), Dolphins (\texttt{Do}, $62$), Les Mis\'{e}rables (\texttt{ML}, $77$), Ca-sandi\_auths (\texttt{CS}, $86$), Email-Enron (\texttt{EE}, $143$), and \emph{C.~elegans} (\texttt{PM}, $453$) at default node-level $\varepsilon=2$~\cite{he2025robust,zhang2026psc}. Clipping slack $\alpha=5$ is calibrated once via a pilot on \texttt{CU}/\texttt{Do} with expert estimators (and remains optimal over $\{0,2,5,10,20\}$ on the four held-out graphs). The curator uses \texttt{Qwen3-8B} (thinking mode, temperature $0.6$). We separate \emph{design repetitions} ($20$ designs/cell; $30$ in RQ3) from \emph{noise repetitions} ($100$ paired runs on seeds $0..99$), reporting $\RE = |\hat{f} - f| / \max(f, 0.001n)$~\cite{imola2022communication,zhang2026psc}.
 
-In Table~\ref{tab:rq1}, we compare \textsc{CertiCount} with matched-backbone \textbf{PSC (Qwen3)}~\cite{zhang2026psc} (\texttt{Qwen3-8B} curator, \texttt{Qwen3-1.7B} nodes, $10$ runs/cell), \textbf{GT-PSC} (exact Python execution of PSC's DP protocol), and \textbf{GT-DSL} (hand-crafted expert DSL estimators run through \textsc{CertiCount}'s clipping and selection pipeline, i.e., an oracle designer). For unseen subgraph queries (Table~\ref{tab:rq4})---\emph{Open-Wedge} (induced $2$-paths), \emph{High-Degree} (vertices with $d_i \ge 3$), \emph{Triangle-Edge} (edges on $\ge 1$ triangle), and \emph{Triangle-Node} (vertices on $\ge 1$ triangle)---PSC lacks preset rules, so we compare against one-round RR counting (\textbf{GT-Naive}) and \textbf{GT-DSL}. All tasks, including unseen queries, use a leakage-checked \emph{Zero-Shot Syntax Prompt} containing no benchmark exemplars.
+Table~\ref{tab:rq1} compares \textsc{CertiCount} with \textbf{GT-PSC} (exact code for PSC's protocol), matched-backbone \textbf{PSC (Qwen3)}~\cite{zhang2026psc} (\texttt{Qwen3-8B} curator and \texttt{Qwen3-1.7B} nodes), and \textbf{GT-Certi} (expert DSL code under \textsc{CertiCount}'s clipping and selection). On \texttt{CU} and \texttt{Do}, which are small enough for single-prompt RR baselines, we sweep $\varepsilon \in \{1.0, 1.5, 2.0, 2.5, 3.0\}$ against \textbf{GT-DSL} (Fig.~\ref{fig:eps}; matching \textbf{GT-PSC} on \emph{Degree} and $k$-stars). On these two graphs we also evaluate unseen \emph{Open-Wedge} (induced $2$-paths) and \emph{High-Degree} ($d_i \ge 3$) queries against exact one-round RR (\textbf{GT-Naive}), single-agent \textbf{Naive (Qwen3)}, and \textbf{GT-Certi} (Table~\ref{tab:rq4}). All tasks use a leakage-checked \emph{Zero-Shot Syntax Prompt} without task exemplars.
 
 \subsection{RQ1: Utility, Scalability, and Node Privacy Audit}
 \label{sec:rq1}
 
-Table~\ref{tab:rq1} shows that \textsc{CertiCount} lowers average $\RE$ by $1.9\times$ (\emph{Triangle}) to three orders of magnitude (\emph{Degree}) over matched-backbone \textbf{PSC (Qwen3)}, and by $1.4\times$--$2.1\times$ over \textbf{GT-PSC} on $k$-stars and \emph{Triangle}. With $n$, \textsc{CertiCount}'s $\RE$ drops as node noise aggregates at $O(\sqrt{n})$~\cite{imola2021locally}, whereas LLM execution degrades as node prompts lengthen. On \texttt{PM} \emph{Degree}, a same-noise decomposition attributes $0.0033$ $\RE$ to the DP mechanism but over $10^2$ to node-LLM miscounting; on \texttt{PM} \emph{Triangle}, node prompts overflow the context window.
+Across the six benchmarks (Table~\ref{tab:rq1}) and the $\varepsilon \in [1,3]$ sweep (Fig.~\ref{fig:eps}), \textsc{CertiCount} outperforms \textbf{PSC (Qwen3)}, \textbf{GT-PSC}, and \textbf{GT-DSL} across nearly all tasks, datasets, and privacy budgets, while closely matching exact \textbf{GT-PSC} on \emph{Degree} and equaling \textbf{GT-Certi} on $k$-stars. Its $\RE$ decreases monotonically with both $\varepsilon$ and $n$ as node noise scales as $O(\sqrt{n})$~\cite{imola2021locally}, whereas \textbf{PSC (Qwen3)} fluctuates across $\varepsilon$ and degrades on long neighbor lists---on \texttt{PM}, node-LLM miscounting dominates DP noise on \emph{Degree} ($>10^2$ vs.\ $0.0045$ $\RE$) and overflows context on \emph{Triangle}.
 
 \parhead{Producing Identical Estimates from Diverse Programs.}
-A $k$-star query needs only private degrees, whereas \emph{Triangle} must read edges among neighbors via $N(\cdot)$ or $A(\cdot,\cdot)$. On \emph{Degree}, the expert \texttt{return size(P)} with \texttt{total/n} reduces to PSC's rule: it reads no release or bound, so $\DeriveGS$ yields $\GS=1$, the full budget goes to $\varepsilon_3$, and no clipping applies; \textbf{GT-DSL} thus draws the same Laplace noise as \textbf{GT-PSC} and matches it in every run, confirming that certification does not loosen PSC's preset bound. \textsc{CertiCount} trails slightly only because $34$ of $120$ designs add a redundant \texttt{project(P, D)}, which spends $\varepsilon_2$ without lowering $\GS$. On $k$-stars, \textsc{CertiCount} equals \textbf{GT-DSL} although the LLM rarely copies the expert: the $119$ accepted 3-star designs span $58$ distinct programs, only $8$ verbatim equal to the expert \texttt{return comb(size(project(P, D)), 3)}; others write, e.g., \texttt{d = size(project(P, D))} then \texttt{return d*(d-1)*(d-2)/6}. This agreement is enforced by the verifier rather than copied: a $k$-star depends on $P_i$ only through $d_i$, so Noiseless Semantics admits only programs equivalent to $\binom{d_i}{k}$, while Sensitivity Tightness rejects $126$ unprojected drafts such as \texttt{comb(size(P), k)}, whose $\GS=\binom{n-2}{k-1}$ grows with $n$, and its diagnostic steers repairs to the $D_i$-clipped form. All accepted designs thus compute the same clipped count with the same derived $\GS$ and budget split, and paired runs share seeds, clipping bounds, and projection orders, so every estimate coincides (2-star: $59$ distinct among $119$). On \emph{Triangle}, none of $110$ accepted designs ($86$ distinct) copies the expert, yet $80$ reproduce its matrix estimate in every run, e.g., \texttt{sum(sum(A(u,v) for v in S) for u in S)/2} with \texttt{total/3} versus the expert's undivided sum with \texttt{total/6}. The gap to \textbf{GT-DSL} ($0.60$ vs.\ $0.38$) stems from release coverage, not program text: $73$ designs certify only a matrix program and cannot switch to noisy rows on \texttt{CU}/\texttt{Do}, and a few RR-biased designs inflate \texttt{PM} error.
+On \emph{Degree}, expert \texttt{return size(P)} uses no edge release ($\GS=1$, full $\varepsilon$ to $\varepsilon_3$), and \textsc{CertiCount} trails slightly only when drafts add redundant \texttt{project(P, D)}. On $k$-stars, Noiseless Semantics admits only \raisebox{0.45ex}[0pt][0pt]{$\binom{d_i}{k}$}-equivalent expressions while Sensitivity Tightness filters out unprojected drafts whose $\GS$ scales with $n$; thus, although accepted designs span dozens of distinct ASTs with few verbatim expert copies, they share the same derived $\GS$ and budget split, producing estimates identical to \textbf{GT-Certi}. On \emph{Triangle}, no accepted design copies the expert program verbatim, yet most reproduce its matrix-based estimate; the remaining gap to \textbf{GT-Certi} stems from syntheses that certify only the matrix branch rather than both releases, precluding run-time switching to noisy rows on \texttt{CU} and \texttt{Do}.
 
 \parhead{Auditing Node Privacy and Attributing Utility Gains.}
-Black-box node execution also breaks nominal LDP guarantees. Auditing node reports on \texttt{PM} \emph{Degree} ($\GS=1, \varepsilon_3=2$) via Bonferroni-corrected Clopper--Pearson lower bounds~\cite{jagielski2020auditing} ($300$--$500$ trials/side) over $60$ degree-stratified nodes confirms empirical $\varepsilon_3$ violations on $31/60$ nodes for \texttt{Qwen3-1.7B} and $15/60$ for \texttt{Qwen3-8B} ($7/60$ and $4/60$ on random-index controls). \textsc{CertiCount}'s interpreter shows $0/20$ on the nodes and pairs where \texttt{Qwen3-8B} violated. The $k$-star gains over \textbf{GT-PSC} stem from per-node edge clipping~\cite{imola2022communication}, which tightens $\binom{D_i-1}{k-1}$ for low-degree nodes.
+A Bonferroni-corrected Clopper--Pearson audit~\cite{jagielski2020auditing} of greedy node reports on \texttt{PM} \emph{Degree} ($\GS=1, \varepsilon_3=2$) over $60$ degree-stratified nodes shows that node-LLM miscounting breaks nominal LDP: violations occur on $31/60$ audited nodes for \texttt{Qwen3-1.7B} and $15/60$ for \texttt{Qwen3-8B}, with empirical lower bounds reaching $4.30$, whereas \textsc{CertiCount}'s interpreter records zero violations. Beyond eliminating LLM errors, \textsc{CertiCount} beats \textbf{GT-PSC} via per-node clipping~\cite{imola2022communication}---tightening $\binom{D_i-1}{k-1}$ on low-degree nodes---and unbiased matrix $A$ on \emph{Triangle}.
 
 \subsection{RQ2: Certification Soundness and Simulation Selection}
 \label{sec:rq2}
@@ -279,81 +298,79 @@ Black-box node execution also breaks nominal LDP guarantees. Auditing node repor
 \caption{Certification counterfactuals, fuzzing, and fault injection.}
 \label{tab:rq2}
 \scriptsize
+\renewcommand{\arraystretch}{0.91}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrc@{}}
 \toprule
 Evaluation suite & Volume & Viol.\ w/o cert. & Unsound \\
 \midrule
 Counterfactual replay$^\dagger$ & 201 runnable & 107 (53.2\%) & \textbf{0} \\
-End-to-end synthesis campaigns & 5,168 drafts & 1,208 & \textbf{0} \\
+End-to-end synthesis campaigns & 6,557 drafts & 1,678 & \textbf{0} \\
 Differential fuzzing ($N$, $A$, node) & 16,000 progs & --- & \textbf{0} \\
 Node certificate fault injection & 104,904 checks & --- & \textbf{0} \\
 \bottomrule
 \end{tabular*}
-\par\vspace{2pt}{\raggedright\scriptsize Viol.\ w/o cert.: runnable drafts exceeding the preset reference $\GS$ when run without $\DeriveGS$; Unsound: refuted derived bounds or accepted tampered certificates. $^\dagger$Full-transcript subset on Triangle and Open-Wedge ($302$ drafts, $201$ runnable); worst-case loss $\ge 28.7\varepsilon_3$.\par}
-\vspace{-2pt}
+\par\vspace{1.5pt}{\raggedright\scriptsize Viol.\ w/o cert.: runnable drafts exceeding the preset reference $\GS$ when run without $\DeriveGS$; Unsound: refuted derived bounds or accepted tampered certificates ($0.03$\,ms median node check). $^\dagger$Full-transcript subset on Triangle and Open-Wedge ($302$ drafts, $201$ runnable); worst-case loss $\ge 28.7\varepsilon_3$.\par}
+\vspace{-6pt}
 \end{table}
 
-\begin{table*}[t]
-\centering
-\caption{Mean relative error $\RE$ ($\downarrow$) on unseen subgraph queries under the Zero-Shot Syntax Prompt ($\varepsilon=2$, $20$ designs $\times$ $100$ runs/cell paired on seeds $0..99$).}
-\label{tab:rq4}
-\scriptsize
-\renewcommand{\arraystretch}{1.0}
-\setlength{\tabcolsep}{8pt}
-\begin{tabular}{ccrrrrrrr}
-\toprule
-\raisebox{-1.2ex}[0pt][0pt]{Task} & \raisebox{-1.2ex}[0pt][0pt]{Method} & \multicolumn{6}{c}{Datasets} & \raisebox{-1.2ex}[0pt][0pt]{Avg.} \\
-\cmidrule(lr){3-8}
- & & \multicolumn{1}{c}{CU} & \multicolumn{1}{c}{Do} & \multicolumn{1}{c}{ML} & \multicolumn{1}{c}{CS} & \multicolumn{1}{c}{EE} & \multicolumn{1}{c}{PM} & \\
-\midrule
- & GT-Naive & 5.1291 & 3.8197 & 3.2747 & 15.3323 & 5.8313 & 9.6771 & 7.1773 \\
-Open-Wedge & GT-DSL & \textbf{0.3755} & \textbf{0.2346} & \textbf{0.1590} & \textbf{0.3791} & 0.1812 & 0.0297 & \textbf{0.2265} \\
- & \textsc{CertiCount} & 0.7410 & 0.4184 & 0.3038 & 0.7182 & \textbf{0.1739} & \textbf{0.0292} & 0.3974 \\
-\midrule
- & GT-Naive & 0.1370 & 0.3187 & 0.5392 & 1.4566 & 0.1818 & 0.0486 & 0.4470 \\
-High-Degree & GT-DSL & 0.1077 & 0.1143 & 0.1179 & \textbf{0.1763} & \textbf{0.0585} & \textbf{0.0281} & \textbf{0.1005} \\
- & \textsc{CertiCount} & \textbf{0.1075} & \textbf{0.1139} & \textbf{0.1175} & 0.1766 & 0.0602 & 0.0292 & 0.1008 \\
-\midrule
- & GT-Naive & 0.8628 & 1.5600 & 1.1836 & 4.2415 & 1.8475 & 5.8524 & 2.5913 \\
-Triangle-Edge & GT-DSL & \textbf{0.4892} & \textbf{0.4833} & 0.4079 & \textbf{0.6340} & \textbf{0.2258} & \textbf{0.1821} & \textbf{0.4037} \\
- & \textsc{CertiCount} & 0.4986 & 0.5648 & \textbf{0.3739} & 0.7128 & 0.2739 & 0.1912 & 0.4359 \\
-\midrule
- & GT-Naive & \textbf{0.0144} & 0.3354 & 0.3451 & 0.5833 & \textbf{0.1000} & \textbf{0.0203} & 0.2331 \\
-Triangle-Node & GT-DSL & 0.2017 & \textbf{0.2203} & 0.2322 & \textbf{0.2411} & 0.1173 & 0.0756 & \textbf{0.1814} \\
- & \textsc{CertiCount} & 0.2167 & 0.2408 & \textbf{0.2085} & 0.2692 & 0.1336 & 0.0743 & 0.1905 \\
-\bottomrule
-\end{tabular}
-\vspace{-4pt}
-\end{table*}
-
-Table~\ref{tab:rq2} shows why static certification is indispensable under an untrusted curator. Replayed under the preset reference sensitivity without $\DeriveGS$, over half of runnable LLM drafts violate the nominal $\GS$, with worst-case local privacy loss above $28\varepsilon_3$. By contrast, small-graph falsification refutes \emph{zero} $\DeriveGS$ bounds across all $5{,}168$ synthesized drafts and $16{,}000$ fuzzed noisy-row, matrix, and per-node programs, and $104{,}904$ tampered-certificate checks yield zero unsafe acceptances at $0.03$\,ms median node latency. Simulation also governs utility: under the Zero-Shot prompt and pooled over six networks, simulating both releases with run-time selection raises \emph{Triangle} acceptance from $52.5\%$ (single release, noiseless gate) to $91.7\%$ while lowering mean $\RE$ over accepted designs from $0.631$ to $0.601$; the noiseless gate alone acts as a near-free safety net ($53.3\%$ acceptance and $0.655$ $\RE$ without it). With expert programs, Chung--Lu run-time selection can improve over design-time-only selection (e.g., \texttt{CS} \emph{Triangle} $1.477 \to 0.873$).
+Table~\ref{tab:rq2} shows why static certification is essential under an untrusted curator: without $\DeriveGS$, over half of runnable drafts in counterfactual replay ($53.2\%$) and $1{,}678$ drafts across all synthesis campaigns violate the preset reference $\GS$, whereas small-graph falsification refutes \emph{zero} derived bounds across all synthesized and fuzzed programs, and fault injection accepts \emph{zero} tampered certificates. Simulation also governs utility: pooled over six networks, simulating both releases with Chung--Lu run-time selection raises \emph{Triangle} acceptance from $52.5\%$ to $91.7\%$ and lowers $\RE$ over single-release baselines, while the noiseless gate filters RR-degraded drafts with negligible yield loss and run-time selection likewise improves expert estimators over design-time-only choice.
 
 \subsection{RQ3: Role of Diagnostic Feedback in Iterative Synthesis}
 \label{sec:rq3}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig3_diagnostic_repair.pdf}
-\vspace{-2pt}
-\caption{Cumulative certified design rate across draft budgets $k \in \{1,2,3\}$ ($30$ designs/cell; all three variants pooled over six networks).}
+\includegraphics{figures/fig3_diagnostic_repair.pdf}
+\vspace{-5pt}
+\caption{Cumulative certified design rate over draft budgets $k \in \{1,2,3\}$ ($30$ designs/cell, pooled over six networks).}
 \label{fig:feedback}
-\vspace{-4pt}
-\end{figure}
+\vspace{-5pt}
+\end{figure*}
 
-We compare three variants with identical first-draft prompts ($30$ designs/cell, $\le 3$ drafts/release) on \emph{Triangle} and \emph{Triangle-Edge}: \textbf{Diagnostic Repair} (rejected drafts + stage-specific diagnostics), \textbf{Binary Rejection} (rejected drafts + bare ``rejected''), and \textbf{Independent Resampling} (no history). First-draft rates are comparable across arms (within $9$ points; Fig.~\ref{fig:feedback}). Pooled over six networks ($360$ designs/arm), \textbf{Diagnostic Repair} raises certified yield over \textbf{Independent Resampling} by $9.2$ points ($243$ vs.\ $210$; Cochran--Mantel--Haenszel $p = 0.0039$), mainly on \emph{Triangle-Edge} ($+12.2$, $p = 0.023$; \emph{Triangle}: $+6.1$, $p = 0.10$), and cuts LLM calls per published estimator by $15\%$ ($28\%$ on \emph{Triangle-Edge}). On the same pool, \textbf{Binary Rejection} trails \textbf{Diagnostic Repair} by $16.4$ points ($184$ vs.\ $243$; $p = 6.2\times 10^{-7}$) and even trails resampling ($-7.2$, $p = 0.031$; $-10.6$, $p = 0.019$ on \emph{Triangle}), as bare rejections anchor the LLM onto near-duplicate rewrites. After Self-Row and Sensitivity Tightness rejections on \emph{Triangle}, $73\%$--$86\%$ of diagnostic next drafts pass the failed stage, versus $28\%$--$44\%$ under resampling.
+We compare three variants with identical first-draft prompts on \emph{Triangle} and \emph{Triangle-Edge} (edges on $\ge 1$ triangle): \textbf{Diagnostic Repair} (rejected drafts with stage diagnostics), \textbf{Binary Rejection} (rejected drafts with a bare ``rejected'' verdict), and \textbf{Independent Resampling} (no history). Starting from matched $k=1$ rates, \textbf{Diagnostic Repair} climbs much more steeply across iterations on both tasks (Fig.~\ref{fig:feedback}), raising overall certified yield to $67.5\%$ vs.\ $58.3\%$ for \textbf{Independent Resampling} (Cochran--Mantel--Haenszel $p = 0.0039$) while requiring fewer LLM calls per accepted estimator. Conversely, \textbf{Binary Rejection} drops to $51.1\%$, underperforming even history-free resampling because uninformative rejections anchor rewrites near prior faulty drafts, whereas stage-specific diagnostics pinpoint failed checks such as Self-Row or Sensitivity Tightness so redrafts directly repair them.
 
 \subsection{RQ4: Generalization to Unseen Subgraph Queries}
 \label{sec:rq4}
 
-Table~\ref{tab:rq4} evaluates zero-shot generalization to four unseen queries. On \emph{Open-Wedge}, \emph{High-Degree}, and \emph{Triangle-Edge}, \textsc{CertiCount} outperforms \textbf{GT-Naive} on every dataset (Avg.\ $\RE$ $4.4\times$--$18.1\times$ lower) and tracks hand-crafted \textbf{GT-DSL}, nearly matching it on \emph{High-Degree}. On \emph{Triangle-Edge}, nested indicator clipping lowers acceptance to $35\%$--$55\%$. On \emph{Triangle-Node}, \textsc{CertiCount} lowers Avg.\ $\RE$ but trails \textbf{GT-Naive} on \texttt{CU}, \texttt{EE}, \texttt{PM}, where $91\%$--$98\%$ of vertices lie on triangles, so dense RR graphs trivially report $\approx n$.
+\begin{table}[t]
+\centering
+\caption{Mean $\RE$ ($\downarrow$) on unseen queries for \texttt{CU} and \texttt{Do} ($\varepsilon=2$, $20$ designs $\times$ $100$ paired runs; $90\%$--$100\%$ acceptance/cell). Bold: lowest $\RE$ among LLM methods.}
+\label{tab:rq4}
+\scriptsize
+\renewcommand{\arraystretch}{0.91}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+\raisebox{-1.2ex}[0pt][0pt]{Task} & \raisebox{-1.2ex}[0pt][0pt]{Method} & \multicolumn{2}{c}{Datasets} & \raisebox{-1.2ex}[0pt][0pt]{Avg.} \\
+\cmidrule(lr){3-4}
+ & & \multicolumn{1}{c}{CU} & \multicolumn{1}{c}{Do} & \\
+\midrule
+ & GT-Naive & 5.1291 & 3.8197 & 4.4744 \\
+\raisebox{-1.2ex}[0pt][0pt]{Open-Wedge} & Naive (Qwen3)$^\dagger$ & 3.9632 & 1.1310 & 2.5471 \\
+ & GT-Certi & 0.3755 & 0.2346 & 0.3051 \\
+ & \textsc{CertiCount} & \textbf{0.7410} & \textbf{0.4184} & \textbf{0.5797} \\
+\midrule
+ & GT-Naive & 0.1370 & 0.3187 & 0.2279 \\
+\raisebox{-1.2ex}[0pt][0pt]{High-Degree} & Naive (Qwen3)$^\dagger$ & 0.1570 & 0.2883 & 0.2227 \\
+ & GT-Certi & 0.1077 & 0.1143 & 0.1110 \\
+ & \textsc{CertiCount} & \textbf{0.1075} & \textbf{0.1139} & \textbf{0.1107} \\
+\bottomrule
+\end{tabular*}
+\par\vspace{1.5pt}{\raggedright\scriptsize $^\dagger$Thinking-mode \texttt{Qwen3-8B} ($20$ runs/cell on the RR graph; $100\%$ answered).\par}
+\vspace{-6pt}
+\end{table}
+
+Table~\ref{tab:rq4} evaluates zero-shot generalization. On \emph{Open-Wedge}, \textsc{CertiCount} accepts all designs and substantially lowers mean $\RE$ over both \textbf{GT-Naive} and \textbf{Naive (Qwen3)}, closely tracking \textbf{GT-Certi}. On \emph{High-Degree}, accepted designs synthesize local threshold indicators ($\GS=1$, full $\varepsilon$ to $\varepsilon_3$), halving mean $\RE$ vs.\ both RR baselines and matching \textbf{GT-Certi}. Extending to four-node \emph{Tailed-Triangle} and \emph{Diamond}, most syntheses pass static certification, while the simulation gate selectively releases low-error \emph{Tailed-Triangle} estimators (substantially outperforming \textbf{GT-Naive}) and withholds all \emph{Diamond} candidates where RR noise dominates, matching the expert baseline.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We presented \textsc{CertiCount}, decoupling LLM-based estimator synthesis from certified deterministic node execution under $\varepsilon$-edge LDP, so that untrusted designers and data owners cooperate through checkable programs and certificates. Combining public-metadata DSL synthesis, diagnostic repair, node-re-derived sensitivity certificates, and zero-budget simulation selection eliminates node-LLM counting errors, context overflow, and empirical privacy violations while generalizing to unseen subgraph queries.
+We presented \textsc{CertiCount}, supporting trustworthy multi-party cooperative estimator design and local execution under $\varepsilon$-edge LDP by decoupling verifier-guided LLM synthesis from node-certified deterministic evaluation, which eliminates node-LLM miscounting, context overflow, and sensitivity violations. Denser four-node patterns such as \emph{Diamond} still yield no estimator passing the simulation gate; extending DSL primitives and simulation-guided repair to such queries is future work.
 
+\IEEEtriggercmd{\vfill\newpage}
+\IEEEtriggeratref{5}
 \bibliographystyle{IEEEtran}
-\bibliography{references}
+{\newcommand{\BIBdecl}{\setlength{\parskip}{0pt}\setlength{\itemsep}{0.45pt}}\bibliography{references}}
 
 \end{document}

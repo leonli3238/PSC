@@ -1,0 +1,347 @@
+% Overleaf：Menu → Compiler 选 XeLaTeX 或 LuaLaTeX。
+% 本机：在 paper_cscwd2027 目录执行 latexmk supplement_proofs_zh.tex
+\documentclass[11pt]{article}
+
+\input{zhfont.tex}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[a4paper,margin=1.85cm,headheight=15pt]{geometry}
+\usepackage{indentfirst}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\newlength{\zhindent}
+\setlength{\zhindent}{2em}
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks
+\setlist[itemize]{wide=\zhindent, labelsep=0.5em, topsep=3pt, itemsep=2pt, parsep=0pt}
+\setlist[enumerate]{wide=\zhindent, labelsep=0.5em, topsep=3pt, itemsep=2pt, parsep=0pt}
+\newcommand{\parhead}[1]{\par\noindent\hspace*{\zhindent}\textbf{#1}}
+
+\makeatletter
+\newtheoremstyle{ieeeitalic}
+  {4pt}
+  {4pt}
+  {\itshape}
+  {\zhindent}
+  {\bfseries\itshape}
+  {：}
+  {0pt}
+  {\thmname{#1}\thmnumber{~#2}\thmnote{（#3）}}
+\theoremstyle{ieeeitalic}
+\newtheorem{definition}{定义}
+\newtheorem{proposition}{命题}
+\newtheorem{lemma}{引理}
+\newtheorem{theorem}{定理}
+\newtheorem{remark}{注记}
+\renewcommand{\proofname}{证明}
+
+\renewenvironment{proof}[1][\proofname]{\par
+  \pushQED{\qed}%
+  \normalfont\topsep3pt plus 1pt\relax
+  \trivlist
+  \item[\hskip\labelsep\hspace*{\zhindent}\bfseries\itshape #1：]\ignorespaces
+}{%
+  \popQED\endtrivlist\@endpefalse
+}
+\makeatother
+\renewcommand{\refname}{参考文献}
+
+\newcommand{\GS}{\mathrm{GS}}
+\newcommand{\dhatmax}{\hat{d}_{\max}}
+\newcommand{\Lap}{\mathrm{Lap}}
+\newcommand{\RE}{\mathrm{RE}}
+\newcommand{\DeriveGS}{\mathsf{DeriveGS}}
+\newcommand{\VerifyCert}{\mathsf{VerifyCert}}
+\newcommand{\Sanitize}{\mathsf{Sanitize}}
+\newcommand{\Accountant}{\mathsf{Accountant}}
+\newcommand{\Proj}{\mathsf{Proj}}
+\newcommand{\canon}{\mathsf{canon}}
+\newcommand{\dslcode}[1]{\textnormal{\ttfamily #1}}
+
+\pdfstringdefDisableCommands{\def\cjkbr{}\def\cjkfont{}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries CertiCount 补充形式化证明：\\[4pt]
+  $\DeriveGS$ 的结构归纳健全性与无条件边本地差分隐私\par}
+  \vspace{8pt}
+  {\normalsize 李澜$^{*}$，桑应朋$^{*\dagger}$\\[2pt]
+  $^{*}$中山大学计算机学院，广州 510006\quad $^{\dagger}$通信作者\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+\noindent 本文档给出支撑 \textbf{CertiCount} 无条件隐私定理的完整形式化证明，包含四个部分：（1）图 LDP 领域特定语言（DSL）的类型语法、单赋值规范展开与大步操作语义，以及基于均匀随机置换的耦合投影算子 $\Proj_\pi$ 的边缘均匀性与耦合性质；（2）面向不可信策展者与不可信聚合器的节点本地公开视图净化（$\Sanitize_i$）与跨查询累计预算账本（$\Accountant_i$）；（3）集合抽象域与数值抽象域上的关系健全性不变量，以及 $\DeriveGS$ 全部基础转移规则与精化规则（含耦合投影传递界、固定侧集合交并差收紧、离散凸组合函数、单变量精确求值、替换耦合求和、零对角消去、仅经定义域私有依赖及行对称自身行上界）的逐条引理证明；（4）$\DeriveGS$ 全局健全性的语法树结构归纳主定理，以及自适应多轮交互下无条件节点级与关系级边本地差分隐私定理。
+\end{abstract}
+
+\section{DSL 形式语义、规范展开与耦合随机序投影}
+\label{sec:semantics}
+
+设 $G=(V,E)$ 为顶点集 $V = \{0, \dots, n-1\}$（$n \ge 1$）上的无向无权简单图。每个节点 $i \in V$ 私有持有真实邻居集 $P_i = \{j \in V \setminus \{i\} : \{i,j\} \in E\}$（度数 $d_i = |P_i| \le n-1$），等价于邻接向量 $\mathbf{a}_i \in \{0,1\}^n$（$a_{ii} = 0$）。若 $P_i, P_i' \subseteq V \setminus \{i\}$ 满足 $|P_i \triangle P_i'| \le 1$，则称二者在节点 $i$ 处相邻，记作 $P_i \sim P_i'$（或 $\mathbf{a}_i \sim \mathbf{a}_i'$）。
+
+\subsection{静态类型语法与规范内联展开}
+经解析器与静态类型检查器接受的本地程序 $\Pi$ 由直线式单赋值序列 $x_1 = e_1;\; \dots;\; x_m = e_m$ 及末尾的 $\dslcode{return}\ e_{\mathrm{ret}}$ 组成，每个子表达式具有唯一静态类型 $\mathsf{set}$、$\mathsf{node}$ 或 $\mathsf{num}$：
+\begin{align*}
+e_{\mathsf{node}} &::= \dslcode{self} \mid v_{\mathrm{loop}}, \\
+e_{\mathsf{set}} &::= \dslcode{P} \mid x_{\mathsf{set}} \mid \dslcode{N}(e_{\mathsf{node}}) \mid \dslcode{project}(e_{\mathsf{set}}, e_{\mathsf{num}}) \mid e_{\mathsf{set}} \circ e_{\mathsf{set}}, \\
+e_{\mathsf{num}} &::= c \mid \dslcode{D} \mid \dslcode{dmax} \mid \dslcode{n} \mid x_{\mathsf{num}} \mid -e_{\mathsf{num}} \mid e_{\mathsf{num}} \oplus e_{\mathsf{num}} \\
+&\;\,\mid \dslcode{A}(e_{\mathsf{node}}, e_{\mathsf{node}}) \mid \dslcode{size}(e_{\mathsf{set}}) \mid \dslcode{comb}(e_{\mathsf{num}}, k) \mid \dslcode{pow}(e_{\mathsf{num}}, k) \\
+&\;\,\mid \dslcode{clip}(e_{\mathsf{num}}, e_{\mathsf{num}}, e_{\mathsf{num}}) \mid \dslcode{min}(e_{\mathsf{num}}, e_{\mathsf{num}}) \mid \dslcode{max}(e_{\mathsf{num}}, e_{\mathsf{num}}) \\
+&\;\,\mid \dslcode{sum}(e_{\mathsf{num}}\ \dslcode{for}\ v_{\mathrm{loop}}\ \dslcode{in}\ e_{\mathsf{set}}),
+\end{align*}
+其中 $\circ \in \{\dslcode{\&}, \dslcode{|}, \dslcode{-}\}$，$\oplus \in \{\dslcode{+}, \dslcode{-}, \dslcode{*}, \dslcode{/}\}$，$c \in \mathbb{R}$，$k \in \mathbb{Z}_{\ge 0}$；多子句生成式自动反糖化为嵌套 $\dslcode{sum}$。类型检查器强制四条结构良构条件：
+（W1）每个赋值名 $x_r$ 全新且不重定义，$e_r$ 仅引用内置名与 $\{x_1, \dots, x_{r-1}\}$；
+（W2）任何 $\dslcode{sum}$ 的循环变量既不遮蔽外层名称，也不与任何赋值名 $\{x_1, \dots, x_m\}$ 重名；
+（W3）同一程序至多调用一种边发布原语（$\dslcode{N}$ 或 $\dslcode{A}$，禁止混用）；
+（W4）返回值 $e_{\mathrm{ret}}$ 的静态类型为 $\mathsf{num}$。
+
+\begin{proposition}[规范内联展开等价性]
+\label{prop:canon}
+对任意良类型程序 $\Pi$，将每个已赋值标识符 $x_r$ 递归替换为其右端定义 $e_r$，必在有限步内终止于唯一、良类型且不含赋值语句的规范语法树 $e_\star = \canon(\Pi)$。对任意 $P_i \subseteq V \setminus \{i\}$、公开视图 $\tau$ 与置换 $\pi \in \mathfrak{S}_V$，解释器输出满足 $\Pi_{\tau,\pi}(P_i) = \mathcal{E}_{\tau,\pi}(e_\star; P_i, \emptyset)$，其中 $\mathcal{E}_{\tau,\pi}(e; P_i, \rho)$ 表示循环变量环境为 $\rho$ 时的大步求值语义。
+\end{proposition}
+\begin{proof}
+由（W1），$\{x_1, \dots, x_m\}$ 的依赖图为有限严格有向无环图，递归展开必终止于保持类型的有限树 $e_\star$。由（W2），任何循环绑定变量均不会捕获或被 $x_r$ 捕获；在固定 $\pi$ 后求值纯函数且无副作用。对 $r = 1, \dots, m$ 归纳即知解释器环境 $\mathsf{scope}[x_r] = \mathcal{E}_{\tau,\pi}(\canon(e_r); P_i, \rho)$，故 $\Pi_{\tau,\pi}(P_i) = \mathcal{E}_{\tau,\pi}(e_\star; P_i, \emptyset)$。
+\end{proof}
+
+\subsection{大步操作语义与耦合随机序投影}
+固定提供公开标量 $(n, D_i, \dhatmax, \varepsilon_1)$、行映射 $N : V \to 2^V$ 及矩阵映射 $A : V \times V \to \mathbb{R}$ 的公开视图 $\tau$，并固定置换 $\pi \in \mathfrak{S}_V$（导出 $V$ 上的严格全序 $\prec_\pi$）。在循环变量赋值 $\rho$ 下，$\mathcal{E}_{\tau,\pi}(e; P_i, \rho)$ 定义如下：
+\begin{itemize}
+    \item $\mathcal{E}(\dslcode{P}) = P_i$，$\mathcal{E}(\dslcode{self}) = i$，$\mathcal{E}(v_{\mathrm{loop}}) = \rho(v_{\mathrm{loop}})$，$\mathcal{E}(\dslcode{N}(e_0)) = N(\mathcal{E}(e_0))$，$\mathcal{E}(\dslcode{A}(e_1, e_2)) = A(\mathcal{E}(e_1), \mathcal{E}(e_2))$；
+    \item 集合算子 $\dslcode{\&}, \dslcode{|}, \dslcode{-}$ 分别求值为 $S_1 \cap S_2, S_1 \cup S_2, S_1 \setminus S_2$，$\mathcal{E}(\dslcode{size}(e_0)) = |\mathcal{E}(e_0)|$；
+    \item $\mathcal{E}(\dslcode{project}(e_0, e_1)) = \Proj_\pi(\mathcal{E}(e_0), \mathcal{E}(e_1))$：对 $S \subseteq V$ 与 $k \in \mathbb{R}$，令 $m = \max(0, \lfloor k \rfloor) \in \mathbb{Z}_{\ge 0}$，当 $|S| \le m$ 时返回 $S$，否则返回 $S$ 在全序 $\prec_\pi$ 下最小的 $m$ 个元素；
+    \item $\mathcal{E}(\dslcode{comb}(e_0, k)) = \binom{\max(0, \lfloor \mathcal{E}(e_0) \rfloor)}{k}$，$\mathcal{E}(\dslcode{pow}(e_0, k)) = (\mathcal{E}(e_0))^k$，以及区间裁剪 $\mathcal{E}(\dslcode{clip}(e_0, \ell, u)) = \min(\max(\mathcal{E}(e_0), \ell), u)$；
+    \item $\mathcal{E}(\dslcode{sum}(e_b\ \dslcode{for}\ v\ \dslcode{in}\ e_d); P_i, \rho)$ 求值为有限和 $\sum_{j \in \mathcal{E}(e_d; P_i, \rho)} \mathcal{E}(e_b; P_i, \rho[v \mapsto j])$（空集上和为 $0$）。
+\end{itemize}
+
+\begin{proposition}[$\Proj_\pi$ 的边缘均匀分布等价性]
+\label{prop:marginal}
+若 $\pi \sim \mathrm{Unif}(\mathfrak{S}_V)$ 独立于 $P_i$ 抽取，则对任意固定子集 $S \subseteq V$ 与阈值 $k \in \mathbb{R}$，$\Proj_\pi(S, k)$ 在 $S$ 的全体基数为 $\min(|S|, \max(0, \lfloor k \rfloor))$ 的子集上服从均匀分布。
+\end{proposition}
+\begin{proof}
+$\mathfrak{S}_V$ 上的均匀分布在 $S$ 内部元素的任意置换下保持不变，故 $\pi$ 在 $S$ 上诱导的相对次序均匀分布于 $\mathfrak{S}_S$，其前 $\min(|S|, \max(0, \lfloor k \rfloor))$ 个元素构成的子集必在 $S$ 的同基数子集族上均匀分布。
+\end{proof}
+
+\section{节点本地公开视图净化与跨轮预算记账}
+\label{sec:local_hardening}
+
+为彻底闭合不可信策展者与聚合器下的信任边界，节点 $i$ 在读取 $P_i$ 之前执行纯公开本地检查：
+
+\begin{definition}[本地公开视图净化 $\Sanitize_i$]
+\label{def:sanitize}
+给定公开节点数 $n \ge 1$、裁剪松弛常数 $\alpha \ge 0$、已发布的含噪度数 $\{y_j\}_{j \in V}$（当 $\varepsilon_2 > 0$ 时）以及原始边发布负载 $\tau_{\mathrm{raw}}$，节点 $i$ 本地计算 $D_i = \lfloor \max(y_i, 0) + \alpha \rfloor$ 与 $\dhatmax = \min(n-1, \max_{j \in V} \lfloor \max(y_j, 0) \rfloor)$（若 $\varepsilon_2 = 0$ 则置为 $\bot$），令 $r_{\max} = \min(\dhatmax, n-1)$（当 $\varepsilon_2 > 0$）或 $n-1$（当 $\varepsilon_2 = 0$），并按如下规则构造 $\tau = \Sanitize_i(\tau_{\mathrm{raw}})$：
+\begin{enumerate}
+    \item \textbf{含噪行模式（$\dslcode{N}$）}：由收到的行集合 $\{\tilde{N}(u)\}_{u \in V}$ 剔除自环并取双向互认交集 $E_{\mathrm{pub}} = \{\{u,v\} : u \ne v,\, v \in \tilde{N}(u) \land u \in \tilde{N}(v)\}$，令 $N(u) = \{v \in V \setminus \{u\} : \{u,v\} \in E_{\mathrm{pub}}\}$；若 $\max_{u \in V} |N(u)| > r_{\max}$ 则中止并返回 $\bot$。
+    \item \textbf{无偏矩阵模式（$\dslcode{A}$）}：给定 RR 发布时的隐私参数 $\varepsilon_1 > 0$ 与已发布的下三角 RR 比特 $\{\tilde{a}_{uv}\}_{0 \le v < u < n} \subseteq \{0,1\}$（缺失或格式非法则返回 $\bot$），对所有 $j \in V$ 置 $A(j,j) = 0$，对 $j \ne k$ 令 $u = \max(j,k), v = \min(j,k)$ 并计算
+    \begin{equation}
+    A(j,k) = A(k,j) = \frac{\tilde{a}_{uv}(e^{\varepsilon_1}+1)-1}{e^{\varepsilon_1}-1} \in [\ell_A, u_A],
+    \label{eq:supp_nam}
+    \end{equation}
+    其中 $\ell_A = -\frac{1}{e^{\varepsilon_1}-1} < 0$，$u_A = \frac{e^{\varepsilon_1}}{e^{\varepsilon_1}-1} > 0$。
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[本地跨轮预算账本 $\Accountant_i$]
+\label{def:accountant}
+节点 $i$ 初始化剩余预算 $B_i^{(0)} = \varepsilon_{\mathrm{tot}} \ge 0$。第 $t$ 轮查询请求预算切分 $(\varepsilon_1^{(t)}, \varepsilon_2^{(t)}, \varepsilon_3^{(t)}) \in \mathbb{R}_{\ge 0}^3$（复用节点 $i$ 自身此前已发布且经本地核验的度数或 RR 比特时，对应计费项记为 $0$；$\Sanitize_i$ 与 $\theta_i$ 仍使用发布时的 $\varepsilon_1$）。节点 $i$ 在读取 $P_i$ 前检查 $\varepsilon^{(t)} := \varepsilon_1^{(t)} + \varepsilon_2^{(t)} + \varepsilon_3^{(t)} \le B_i^{(t-1)}$：若超额则保持 $B_i^{(t)} = B_i^{(t-1)}$ 并输出 $\bot$；否则扣减 $B_i^{(t)} = B_i^{(t-1)} - \varepsilon^{(t)}$。
+\end{definition}
+
+\begin{lemma}[$\mathcal{F}_{\mathrm{local}}$ 的无条件强制与中止一致性]
+\label{lem:sanitize}
+对任意原始公开负载 $\tau_{\mathrm{raw}}$ 与契约 $(\Pi, \mathsf{cert})$：
+（1）凡满足 $\tau = \Sanitize_i(\tau_{\mathrm{raw}}) \ne \bot$ 的净化视图 $\tau$ 必无条件满足全部本地图不变量 $\mathcal{F}_{\mathrm{local}}$：$i \notin P_i$，且对所有 $u,v \in V$ 有 $u \notin N(u)$、$v \in N(u) \Leftrightarrow u \in N(v)$、$|N(u)| \le r_{\max}$，矩阵模式下 $A(j,j) = 0$ 且 $A(j,k) = A(k,j) \in [\ell_A, u_A]$；
+（2）在给定本地计数之前的公开记录（含节点 $i$ 已发布的 $y_i$ 与 $\mathbf{r}_i$）条件下，$\Accountant_i$、$\Sanitize_i$、$\VerifyCert$、最终噪声标定值 $\GS_i$ 及门控 $\varepsilon_3^{(t)} > 0 \lor \GS_i = 0$ 均为已发布输出与公开元数据的确定性函数，不读取 $P_i$，因此在任意 $P_i \sim P_i'$ 上通过/中止结果及 $\GS_i$ 完全一致。
+\end{lemma}
+\begin{proof}
+性质（1）直接由 $E_{\mathrm{pub}}$ 的对称无自环构造、度数阈值检查 $\max_u |N(u)| \le r_{\max}$、定义~\ref{def:sanitize}（2）以及简单图性质 $i \notin P_i$ 给出。性质（2）中，$\Accountant_i$ 仅读取本轮预算请求与公开历史扣减记录，$\Sanitize_i$ 仅读取 $(n, \alpha, \{y_j\}, \tau_{\mathrm{raw}})$，$\VerifyCert$ 仅读取 $(\Pi, \mathsf{cert}, \theta_i, \mathcal{F}_{\mathrm{local}})$ 以检验 SHA-256 摘要、参数一致性、$\GS_{\mathrm{claim}} \in [0,\infty)$、$\mathcal{F} \subseteq \mathcal{F}_{\mathrm{local}}$ 以及不等式 $\GS_{\mathrm{claim}} \ge \GS_{\mathrm{own}}$（其中 $\GS_{\mathrm{own}} := \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}})$），置 $\GS_i := \GS_{\mathrm{claim}}$，门控仅检查 $(\varepsilon_3^{(t)}, \GS_i)$。各步均不读取 $P_i$，故在相邻输入下结果全同。
+\end{proof}
+
+\section{关系抽象解释与转移规则健全性引理}
+\label{sec:transfer}
+
+本节固定满足 $\mathcal{F}_{\mathrm{local}}$ 的净化视图 $\tau$（公开参数 $\theta_i = (n, D_i, \dhatmax, \varepsilon_1)$，行上界 $r_{\max}$）与固定全序置换 $\pi \in \mathfrak{S}_V$，简记 $\mathcal{E}(e; P_i, \rho) := \mathcal{E}_{\tau,\pi}(e; P_i, \rho)$。
+
+\subsection{循环绑定上下文与关系健全性不变量}
+在递归遍历 $e_\star$ 时，记从外到内包围当前子树的 $\dslcode{sum}$ 绑定序列为 $\Gamma = (v_1 : S_1, \dots, v_q : S_q)$，其中每个 $S_r$ 为规范集合表达式且仅自由依赖 $\{v_1, \dots, v_{r-1}\}$。称赋值 $\rho = (v_1 \mapsto j_1, \dots, v_q \mapsto j_q) \in V^q$ 在 $P_i$ 下\textbf{有效}（记作 $\rho \models_\Gamma P_i$），若对所有 $1 \le r \le q$ 均有 $j_r \in \mathcal{E}(S_r; P_i, \rho_{<r})$。同时设行约束标记 $R : \{v_1, \dots, v_q\} \to \{\mathrm{false}, \mathrm{true}\}$，称 $\rho$ 满足 $R$（记作 $\rho \models R$），若 $R(v_r) = \mathrm{true} \implies i \in N(\rho(v_r))$。
+
+\begin{definition}[关系健全性不变量]
+\label{def:invariants}
+在上下文 $(\Gamma, R)$ 下：
+\begin{enumerate}
+    \item 集合抽象四元组 $\sigma = (\mathrm{priv}, s_{\max}, \Delta_{\mathrm{sym}}, \Delta_{\mathrm{size}}) \in \{\mathrm{false},\mathrm{true}\} \times \mathbb{R}_{\ge 0}^3$ 满足 $\mathcal{I}_{\mathrm{set}}(e, \sigma; \Gamma, R)$，若：
+    \begin{itemize}
+        \item \textbf{（一元界）}对任意 $P_i \subseteq V \setminus \{i\}$ 及满足 $\rho \models_\Gamma P_i, \rho \models R$ 的 $\rho$，有 $|\mathcal{E}(e; P_i, \rho)| \le s_{\max}$；
+        \item \textbf{（关系界）}对任意 $P_i \sim P_i'$ 及同时满足 $\rho \models_\Gamma P_i, \rho \models_\Gamma P_i', \rho \models R$ 的 $\rho$，记 $S = \mathcal{E}(e; P_i, \rho), S' = \mathcal{E}(e; P_i', \rho)$，有
+        \[
+        |S \triangle S'| \le \Delta_{\mathrm{sym}}, \qquad \bigl||S| - |S'|\bigr| \le \Delta_{\mathrm{size}},
+        \]
+        且当 $\mathrm{priv} = \mathrm{false}$ 时必有 $S = S'$（$\Delta_{\mathrm{sym}} = \Delta_{\mathrm{size}} = 0$）。
+    \end{itemize}
+    \item 数值抽象四元组 $\nu = (\mathrm{priv}, \delta, [\ell, u], \mathrm{int})$（$\delta \ge 0, \ell \le u$）满足 $\mathcal{I}_{\mathrm{num}}(e, \nu; \Gamma, R)$，若：
+    \begin{itemize}
+        \item \textbf{（一元界）}对任意 $P_i \subseteq V \setminus \{i\}$ 及满足 $\rho \models_\Gamma P_i, \rho \models R$ 的 $\rho$，$x = \mathcal{E}(e; P_i, \rho)$ 满足 $\ell \le x \le u$，且 $\mathrm{int} = \mathrm{true} \implies x \in \mathbb{Z}$；
+        \item \textbf{（关系界）}对任意 $P_i \sim P_i'$ 及同时满足 $\rho \models_\Gamma P_i, \rho \models_\Gamma P_i', \rho \models R$ 的 $\rho$，记 $x = \mathcal{E}(e; P_i, \rho), x' = \mathcal{E}(e; P_i', \rho)$，有 $|x - x'| \le \delta$，且当 $\mathrm{priv} = \mathrm{false}$ 时必有 $x = x'$（$\delta = 0$）。
+    \end{itemize}
+\end{enumerate}
+\end{definition}
+
+\subsection{耦合投影与语法谓词引理}
+
+\begin{lemma}[耦合投影传递上界]
+\label{lem:proj}
+对任意 $\pi \in \mathfrak{S}_V$、实数 $k$（令 $m = \max(0, \lfloor k \rfloor)$）以及满足 $|S|, |S'| \le s_{\max}$、$|S \triangle S'| \le \Delta_{\mathrm{sym}}$、$\bigl||S| - |S'|\bigr| \le \Delta_{\mathrm{size}}$ 的子集 $S, S' \subseteq V$，令 $s' = \min(s_{\max}, m)$。则：
+（1）当 $0 \le b \le a$ 时，$\Proj_\pi(\Proj_\pi(S, a), b) = \Proj_\pi(S, b)$；
+（2）$|\Proj_\pi(S, k)| \le s'$，且 $\bigl||\Proj_\pi(S, k)| - |\Proj_\pi(S', k)|\bigr| \le \min(\Delta_{\mathrm{size}}, s')$；
+（3）$|\Proj_\pi(S, k) \triangle \Proj_\pi(S', k)| \le \min(2\Delta_{\mathrm{sym}}, 2s')$。
+\end{lemma}
+\begin{proof}
+（1）因 $0 \le \lfloor b \rfloor \le \lfloor a \rfloor$，$S$ 在 $\prec_\pi$ 下前 $\lfloor a \rfloor$ 小元素中的前 $\lfloor b \rfloor$ 小元素恰为 $S$ 的前 $\lfloor b \rfloor$ 小元素。
+（2）$|\Proj_\pi(S, k)| = \min(|S|, m) \in [0, s']$；由 $t \mapsto \min(t, m)$ 的 $1$-Lipschitz 性知绝对差不超过 $\bigl||S| - |S'|\bigr| \le \Delta_{\mathrm{size}}$，且 $[0, s']$ 内两数之差不超过 $s'$。
+（3）先考察单元素插入 $U_1 = U_0 \cup \{v\}$（$v \notin U_0$）：若 $|U_0| < m$，则 $\Proj_\pi(U_1, k) = U_0 \cup \{v\}$，对称差为 $1 \le 2$；若 $|U_0| \ge m$，记 $w$ 为 $U_0$ 在 $\prec_\pi$ 下第 $m$ 小的元素，当 $w \prec_\pi v$ 时投影不变（对称差 $0$），当 $v \prec_\pi w$ 时投影变为 $(\Proj_\pi(U_0, k) \cup \{v\}) \setminus \{w\}$（挤出 $w$ 并插入 $v$，对称差 $2$）。由对称性，单元素删除亦使投影对称差至多改变 $2$。对一般 $S, S'$，记 $r = |S \triangle S'| \le \Delta_{\mathrm{sym}}$，取单步增删链 $S = U_0, U_1, \dots, U_r = S'$（$|U_{t-1} \triangle U_t| = 1$），由对称差三角不等式得
+\[
+|\Proj_\pi(S, k) \triangle \Proj_\pi(S', k)| \le \sum_{t=1}^r |\Proj_\pi(U_{t-1}, k) \triangle \Proj_\pi(U_t, k)| \le 2r \le 2\Delta_{\mathrm{sym}}.
+\]
+再结合 $|A \triangle B| \le |A| + |B| \le 2s'$ 即证得（3）。
+\end{proof}
+
+\begin{lemma}[辅助语法谓词的可靠性]
+\label{lem:predicates}
+在规范语法树及 $(\Gamma, R)$ 与 $\mathcal{F}_{\mathrm{local}}$ 下：
+\begin{enumerate}
+    \item $\mathsf{only\_via}(e, e_{\mathrm{tgt}})$：若 $e$ 中所有 $\dslcode{P}$ 均位于与 $e_{\mathrm{tgt}}$ 全同的子树内部（且 $e$ 的内层循环变量不在 $e_{\mathrm{tgt}}$ 中自由出现），则当 $\mathcal{E}(e_{\mathrm{tgt}}; P_i, \rho) = \mathcal{E}(e_{\mathrm{tgt}}; P_i', \rho)$ 时必有 $\mathcal{E}(e; P_i, \rho) = \mathcal{E}(e; P_i', \rho)$。
+    \item $\mathsf{local\_in}(e, v)$：若 $e$ 中所有 $\dslcode{P}$ 均位于 $\dslcode{P \& N}(v)$（任意左右顺序）内，则当 $P_i \triangle P_i' = \{w\}$ 且 $\mathcal{E}(e; P_i, \rho) \ne \mathcal{E}(e; P_i', \rho)$ 时，必有 $w \in N(\rho(v)) \Leftrightarrow \rho(v) \in N(w)$。
+    \item $\mathsf{excludes\_self}(e)$：若 $e$ 由 $\dslcode{P}$ 与 $\dslcode{N(self)}$ 经 $\dslcode{project}$、$\dslcode{\&}$（任一侧不含 $i$）、$\dslcode{|}$（两侧均不含 $i$）或 $\dslcode{-}$（左侧不含 $i$）构造，则 $i \notin \mathcal{E}(e; P_i, \rho)$。
+    \item $\mathsf{holds\_member}(e, v)$：若 $(v : S_v) \in \Gamma$ 且 $e$ 由 $S_v$ 经 $\dslcode{\&}$（两侧均含 $v$）、$\dslcode{|}$（任一侧含 $v$）或 $e_1 \dslcode{ - N}(v)$（$e_1$ 含 $v$）构造，则 $\rho \models_\Gamma P_i \implies \rho(v) \in \mathcal{E}(e; P_i, \rho)$。
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+四项均由对 $e$ 的结构归纳直接得出：（1）与 $e_{\mathrm{tgt}}$ 相等的基例子树在两侧取值相同，其余常量与不含 $\dslcode{P}$ 的项不变；（2）若 $w \notin N(\rho(v))$，则 $P_i \cap N(\rho(v)) = P_i' \cap N(\rho(v))$，所有叶节点 $\dslcode{P \& N}(v)$ 取值相同，再由 $N$ 的对称性得 $w \in N(\rho(v)) \Leftrightarrow \rho(v) \in N(w)$；（3）由 $i \notin P_i$、$i \notin N(i)$ 与 $\Proj_\pi(S,k) \subseteq S$ 保持；（4）由 $\rho(v) \in \mathcal{E}(S_v; P_i, \rho)$ 及无自环 $\rho(v) \notin N(\rho(v))$ 保持。
+\end{proof}
+
+\subsection{集合域与数值域转移规则引理}
+
+\begin{lemma}[集合域转移规则的健全性]
+\label{lem:set_rules}
+若子表达式在 $(\Gamma, R)$ 下满足 $\mathcal{I}_{\mathrm{set}}$ 与 $\mathcal{I}_{\mathrm{num}}$，则 $\DeriveGS$ 的全部集合转移规则保持 $\mathcal{I}_{\mathrm{set}}(\cdot; \Gamma, R)$。
+\end{lemma}
+\begin{proof}
+逐类检验集合构造子：
+\begin{itemize}
+    \item \textbf{私有邻居 $\dslcode{P}$}：由 $P_i \subseteq V \setminus \{i\}$ 知 $|P_i| \le n-1$；当 $P_i \sim P_i'$ 时 $|P_i \triangle P_i'| \le 1$、$\bigl||P_i|-|P_i'|\bigr| \le 1$，故 $(\mathrm{true}, n-1, 1, 1)$ 健全。
+    \item \textbf{含噪行 $\dslcode{N}(e_0)$}：$e_0 \in \{\dslcode{self}, v_r\}$ 在公共 $\rho$ 下固定且不依赖 $P_i$，由引理~\ref{lem:sanitize}（1）知 $|N(\mathcal{E}(e_0))| \le r_{\max}$，故 $(\mathrm{false}, r_{\max}, 0, 0)$ 健全。
+    \item \textbf{投影 $\dslcode{project}(e_S, e_k)$}：$\DeriveGS$ 强制 $e_k$ 为公开常数 $k$，令 $s' = \min(s_{\max}(S), \max(0, \lfloor k \rfloor))$，由引理~\ref{lem:proj} 即得四元组 $(\mathrm{priv}_S, s', \min(2\Delta_{\mathrm{sym}}(S), 2s'), \min(\Delta_{\mathrm{size}}(S), s'))$ 健全。
+    \item \textbf{二元集合运算 $e_A \circ e_B$（$\circ \in \{\cap, \cup, \setminus\}$）}：布尔代数给出 $(A \circ B) \triangle (A' \circ B') \subseteq (A \triangle A') \cup (B \triangle B')$，故对称差不超过 $\Delta_{\mathrm{sym}} := \Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{sym}}(B)$；尺寸上界 $\min(s_A, s_B)$、$\min(s_A + s_B, n)$、$s_A$ 及尺寸变化界 $\min(\Delta_{\mathrm{sym}}, s_{\max}(A \circ B))$ 均成立。
+    \item \textbf{交集尺寸收紧}：（a）若一侧为 $\dslcode{N}(v_r)$ 且 $R(v_r) = \mathrm{true}$（即 $i \in N(\rho(v_r))$），另一侧满足谓词 $\mathsf{excludes\_self}$（故 $i \notin S_{\mathrm{other}}$），则交集为 $N(\rho(v_r)) \setminus \{i\}$ 的子集，大小不超过 $\max(0, r_{\max} - 1)$；（b）若一侧为 $\dslcode{N}(v_r)$ 且 $(v_r : \canon(e_{\mathrm{other}})) \in \Gamma$，则 $\rho(v_r) \in S_{\mathrm{other}}$ 而 $\rho(v_r) \notin N(\rho(v_r))$，交集大小不超过 $\max(0, s_{\max}(S_{\mathrm{other}}) - 1)$。
+    \item \textbf{固定侧尺寸变化收紧（$\mathsf{fixed\_side\_dsize}$）}：设 $\Delta_{\mathrm{sym}}(B) = 0$（即 $B = B'$；对称情形相同）。记 $X = A' \setminus A$（$x = |X|$）、$Y = A \setminus A'$（$y = |Y|$），则 $x, y \in \mathbb{Z}_{\ge 0}$，$x + y \le \Delta_{\mathrm{sym}}(A)$，$|x - y| \le \Delta_{\mathrm{size}}(A)$。两式相加得 $2\max(x, y) = (x+y) + |x-y| \le \Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{size}}(A)$，由整数性得 $\max(x, y) \le \bigl\lfloor (\Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{size}}(A)) / 2 \bigr\rfloor$。检验全部四种位置：
+    \begin{align*}
+    |A' \cap B| - |A \cap B| &= |X \cap B| - |Y \cap B| \in [-y, x], \\
+    |A' \cup B| - |A \cup B| &= |X \setminus B| - |Y \setminus B| \in [-y, x], \\
+    |A' \setminus B| - |A \setminus B| &= |X \setminus B| - |Y \setminus B| \in [-y, x], \\
+    |B \setminus A'| - |B \setminus A| &= |A \cap B| - |A' \cap B| \in [-x, y].
+    \end{align*}
+    四种情形绝对值均不超过 $\max(x, y) \le \bigl\lfloor (\Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{size}}(A)) / 2 \bigr\rfloor$。
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[基础数值、离散凸组合与单变量精确求值规则的健全性]
+\label{lem:num_rules}
+若子表达式在 $(\Gamma, R)$ 下满足 $\mathcal{I}_{\mathrm{set}}$ 与 $\mathcal{I}_{\mathrm{num}}$，则 $\DeriveGS$ 除 $\dslcode{sum}$ 外的全部数值规则均保持 $\mathcal{I}_{\mathrm{num}}(\cdot; \Gamma, R)$。
+\end{lemma}
+\begin{proof}
+逐项验证：
+\begin{enumerate}
+    \item \textbf{原子量与矩阵读取}：常量 $c$、公开标量 $\dslcode{D}, \dslcode{dmax}, \dslcode{n}$ 以及 $\dslcode{A}(e_1, e_2)$（由引理~\ref{lem:sanitize}（1）取值于 $[\ell_A, u_A]$，且 $\ell_A < 0 < u_A$ 包含对角值 $0$）均与 $P_i$ 无关（$\delta = 0$）。对 $\dslcode{size}(e_S)$，大小变化 $\le \Delta_{\mathrm{size}}(S)$，且当存在 $v_r \in \Gamma$ 满足 $\mathsf{holds\_member}(e_S, v_r)$ 且 $s_{\max}(S) \ge 1$ 时由引理~\ref{lem:predicates}（4）得下界 $\ell = 1$。
+    \item \textbf{四则与 Lipschitz 函数}：取负、加、减由区间算术与三角不等式给出。乘法满足 $|ab - a'b'| = |(a-a')b + a'(b-b')| \le \delta_a M_b + M_a \delta_b \le \delta_a M_b + \delta_b M_a + \delta_a \delta_b$（其中 $M_a = \max(|\ell_a|, |u_a|)$），当一侧为公开常数 $c$ 时退化为 $|c|\delta$。除法要求除数公开恒定且 $0 \notin [\ell_b, u_b]$，故 $|b| \ge m := \min(|\ell_b|, |u_b|) > 0$，误差不超过 $\delta_a / m$。$\dslcode{clip}(x, \ell_0, u_0)$ 具有 $1$-Lipschitz 性与宽度 $u_0 - \ell_0$，变化不超过 $\min(\delta_x, u_0 - \ell_0)$；$\dslcode{min}/\dslcode{max}$ 变化不超过 $\max(\delta_a, \delta_b)$。
+    \item \textbf{离散凸函数 $\dslcode{comb}(x, k)$ 与 $\dslcode{pow}(x, k)$（$k \in \mathbb{Z}_{\ge 0}$）}：由 $\mathrm{int}_x = \mathrm{true}$ 及 $0 \le \ell_x \le u_x < \infty$ 知 $x, x' \in \mathbb{Z}_{\ge 0}$，故 $|x - x'| \le \delta_x \implies |x - x'| \le \lceil \delta_x \rceil =: s$。因 $g(t) = \binom{t}{k}$ 与 $g(t) = t^k$ 在 $\mathbb{Z}_{\ge 0}$ 上单调不减且前向差分 $\Delta g(t) = g(t+1) - g(t) \ge 0$ 单调不减，对任意满足 $\ell_x \le x_1 \le x_2 \le u_x$ 且 $x_2 - x_1 \le s$ 的整数：
+    \[
+    0 \le g(x_2) - g(x_1) = \sum_{t=x_1}^{x_2-1} \Delta g(t) \le \sum_{t=\max(\ell_x, u_x - s)}^{u_x - 1} \Delta g(t) = g(u_x) - g\bigl(\max(\ell_x, u_x - s)\bigr).
+    \]
+    \item \textbf{单变量精确求值（$\mathsf{univariate}$）}：仅当 $\mathsf{only\_via}(e, \dslcode{size}(e_S))$ 成立且不含循环与集合查找时触发。此时 $\mathcal{E}(e; P_i, \rho) = g(X(P_i))$，$g$ 与解释器逐算子一致，整数 $X(P_i) \in [\lceil \ell_X \rceil, \lfloor u_X \rfloor] \cap \mathbb{Z}$ 且相邻变化 $\le \lceil \delta_X \rceil =: s$，遍历区间内全部 $|t_1 - t_2| \le s$ 的整数对取最大绝对差即为精确上界。
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[有界求和 $\mathsf{sum}$ 及其四条精化分支的健全性]
+\label{lem:sum_rules}
+设 $e = \dslcode{sum}(e_b\ \dslcode{for}\ v\ \dslcode{in}\ e_d)$。若 $\mathcal{I}_{\mathrm{set}}(e_d, \sigma_d; \Gamma, R)$ 成立，其中 $\sigma_d = (\mathrm{priv}_d, s_{\max}, \Delta_{\mathrm{sym}}, \Delta_{\mathrm{size}})$，且在扩展上下文 $\Gamma' = (\Gamma, v : \canon(e_d))$ 与 $R' = R[v \mapsto \mathrm{false}]$ 下 $\mathcal{I}_{\mathrm{num}}(e_b, \nu_b; \Gamma', R')$ 成立（并在需要时 $R'_v = R[v \mapsto \mathrm{true}]$ 下 $\nu_{b,v}$ 成立），其中 $\nu_b = (\mathrm{priv}_b, \delta_b, [\ell_b, u_b], \mathrm{int}_b)$、$M_b = \max(|\ell_b|, |u_b|)$，则 $\DeriveGS$ 的 $\dslcode{sum}$ 规则保持 $\mathcal{I}_{\mathrm{num}}(e, \nu_{\mathrm{sum}}; \Gamma, R)$。
+\end{lemma}
+\begin{proof}
+任取 $P_i \sim P_i'$ 及同时满足 $\rho \models_\Gamma P_i, \rho \models_\Gamma P_i', \rho \models R$ 的 $\rho$，记 $S = \mathcal{E}(e_d; P_i, \rho)$，$S' = \mathcal{E}(e_d; P_i', \rho)$，$b(P_i, j) = \mathcal{E}(e_b; P_i, \rho[v \mapsto j])$。
+
+\textbf{第一步：一元区间与零对角消去。}
+对任意 $j \in S$，有 $\rho[v \mapsto j] \models_{\Gamma'} P_i$，故 $b(P_i, j) \in [\ell_b, u_b]$。当 $\mathsf{zero\_diagonal\_pair}(e_b, v, \canon(e_d))$ 为真时，$\canon(e_b) \in \{\dslcode{A}(u,v), \dslcode{A}(v,u)\}$，且外层循环变量 $u \ne v$ 在 $\Gamma$ 中绑定于同一规范域 $\canon(e_d)$。由 $\rho \models_\Gamma P_i$ 知 $j_0 = \rho(u) \in S$（当 $S \ne \emptyset$ 时），且由引理~\ref{lem:sanitize}（1）知对角项 $A(j_0, j_0) = 0$，故至多 $|S| - 1 \le \max(0, s_{\max} - 1) =: \mathrm{terms}$ 项可能非零（否则令 $\mathrm{terms} = s_{\max}$）。无论 $S$ 是否为空，总和均落在 $[\min(0, \ell_b \cdot \mathrm{terms}),\, \max(0, u_b \cdot \mathrm{terms})]$ 内。
+
+\textbf{第二步：三路关系分解与替换耦合交换界。}
+将相邻输入下的和差分解为：
+\begin{equation}
+\Delta_\Sigma := \left|\sum_{j \in S} b(P_i, j) - \sum_{j \in S'} b(P_i', j)\right|
+= \left|\sum_{j \in S \setminus S'} b(P_i, j) - \sum_{j \in S' \setminus S} b(P_i', j) + \sum_{j \in S \cap S'} \bigl(b(P_i, j) - b(P_i', j)\bigr)\right|.
+\label{eq:sum_decomp}
+\end{equation}
+对 $j \in S \setminus S'$ 有 $b(P_i, j) \in [\ell_b, u_b]$，对 $j \in S' \setminus S$ 有 $b(P_i', j) \in [\ell_b, u_b]$，对 $j \in S \cap S'$ 因 $\rho[v \mapsto j]$ 在两侧同时有效而有 $|b(P_i, j) - b(P_i', j)| \le \delta_b$。记边界项绝对值为 $B_{\mathrm{bdry}}$：一般情形下 $B_{\mathrm{bdry}} \le \Delta_{\mathrm{sym}} M_b$；在替换耦合情形（$\Delta_{\mathrm{sym}} = 2$ 且 $\Delta_{\mathrm{size}} \le 1$）下，非负整数对 $(|S \setminus S'|, |S' \setminus S|)$ 满足和 $\le 2$、差绝对值 $\le 1$，仅有 $(0,0), (1,0), (0,1), (1,1)$ 四组解：前三组至多含单项（$\le M_b$），$(1,1)$ 为一进一出，两项同属 $[\ell_b, u_b]$ 故差值绝对值 $\le u_b - \ell_b$。因此 $B_{\mathrm{bdry}} \le \mathrm{swap} := \max(M_b, u_b - \ell_b)$（非替换耦合时令 $\mathrm{swap} := \Delta_{\mathrm{sym}} M_b$）。
+
+\textbf{第三步：四个返回分支的验证。}
+\begin{enumerate}
+    \item \textbf{公开被求和项（$\mathrm{priv}_b = \mathrm{false}$）}：$\delta_b = 0$，故 $\Delta_\Sigma = B_{\mathrm{bdry}} \le \mathrm{swap}$。
+    \item \textbf{仅通过定义域依赖私有集（$\mathsf{only\_via}(e_b, \canon(e_d))$）}：若 $S = S'$，则 $B_{\mathrm{bdry}} = 0$ 且由引理~\ref{lem:predicates}（1）知公共项逐点相等，故 $\Delta_\Sigma = 0$；若 $S \ne S'$，则 $S \cap S'$ 必真包含于 $S$ 或 $S'$ 之一，从而 $|S \cap S'| \le \max(0, s_{\max} - 1)$，得 $\Delta_\Sigma \le \mathrm{swap} + \max(0, s_{\max} - 1)\delta_b$。
+    \item \textbf{行对称自身行定义域（$\canon(e_d) = \dslcode{P \& N(self)}$）}：记 $\mathrm{changing} = \min(s_{\max}, r_{\max})$（当 $\mathsf{local\_in}(e_b, v)$ 为真）或 $s_{\max}$（否则）。若 $P_i \ne P_i'$，设 $P_i \triangle P_i' = \{w\}$（$w \ne i$），记变化公共项集合为 $C = \{j \in S \cap S' : b(P_i, j) \ne b(P_i', j)\}$，由引理~\ref{lem:predicates}（2）知 $|C| \le \mathrm{changing}$。因 $S = P_i \cap N(i)$：
+    \begin{itemize}
+        \item 若 $w \notin N(i)$：$S = S'$，$B_{\mathrm{bdry}} = 0$，故 $\Delta_\Sigma \le \mathrm{changing} \cdot \delta_b$；
+        \item 若 $w \in N(i)$：$S \triangle S' = \{w\}$，由行对称知 $i \in N(w)$，故 $j = w$ 满足 $R'_v(v) = \mathrm{true}$，单项幅度受限于 $M_{b,v}$；同时 $w \notin S \cap S'$ 给出 $|S \cap S'| \le \max(0, s_{\max} - 1)$，且 $i \notin P_i \supseteq S \cap S'$ 与 $i \in N(w)$ 给出 $|(S \cap S') \cap N(w)| \le |N(w) \setminus \{i\}| \le \max(0, r_{\max} - 1)$。故当 $\mathsf{local\_in}$ 为真时 $|C| \le \max(0, \mathrm{changing} - 1)$，得 $\Delta_\Sigma \le M_{b,v} + \mathrm{inner} \cdot \delta_b$。
+    \end{itemize}
+    取两情形最大值即覆盖全部输入。
+    \item \textbf{一般私有求和}：由 $B_{\mathrm{bdry}} \le \Delta_{\mathrm{sym}} M_b$ 及 $|C| \le \mathrm{changing}$ 即得 $\Delta_\Sigma \le \Delta_{\mathrm{sym}} M_b + \mathrm{changing} \cdot \delta_b$。
+\end{enumerate}
+\end{proof}
+
+\section{全局健全性主定理与无条件多轮边 LDP 定理}
+\label{sec:main_theorems}
+
+\begin{theorem}[$\DeriveGS$ 的全局健全性]
+\label{thm:supp_soundness}
+对任意良类型 DSL 程序 $\Pi$、满足 $\mathcal{F}_{\mathrm{local}}$ 的净化公开视图 $\tau$（参数 $\theta_i = (n, D_i, \dhatmax, \varepsilon_1)$）以及任意置换 $\pi \in \mathfrak{S}_V$，若 $\GS_{\mathrm{own}} = \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}}) < \infty$，则对所有相邻邻接集 $P_i \sim P_i'$：
+\begin{equation}
+\bigl|\Pi_{\tau,\pi}(P_i) - \Pi_{\tau,\pi}(P_i')\bigr| \le \GS_{\mathrm{own}}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+由命题~\ref{prop:canon}，$\Pi$ 展开为规范语法树 $e_\star = \canon(\Pi)$ 且 $\Pi_{\tau,\pi}(P_i) = \mathcal{E}_{\tau,\pi}(e_\star; P_i, \emptyset)$，而 $\DeriveGS$ 对赋值名称的解析与 $\canon$ 完全一致。结合引理~\ref{lem:set_rules}、\ref{lem:num_rules} 与~\ref{lem:sum_rules}，对 $e_\star$ 的语法树高度在全体上下文 $(\Gamma, R)$ 上作联立结构归纳，在根节点 $(\Gamma = \emptyset, R = \emptyset)$ 处得到 $\mathcal{I}_{\mathrm{num}}(e_\star, \nu_\star; \emptyset, \emptyset)$，其中 $\GS_{\mathrm{own}} = \delta_\star < \infty$。因空赋值 $\rho = \emptyset$ 对任意 $P_i, P_i'$ 平凡有效，由定义~\ref{def:invariants}（2）即得 $\bigl|\Pi_{\tau,\pi}(P_i) - \Pi_{\tau,\pi}(P_i')\bigr| \le \delta_\star = \GS_{\mathrm{own}}$。
+\end{proof}
+
+\begin{theorem}[无条件多轮节点级与关系级边 LDP]
+\label{thm:supp_ldp}
+设不可信策展者与不可信聚合器自适应发起 $T$ 轮查询，第 $t$ 轮（$1 \le t \le T$）向每个节点 $i$ 下发公开常数 $\alpha^{(t)} \ge 0$、预算切分 $(\varepsilon_{1,i}^{(t)}, \varepsilon_{2,i}^{(t)}, \varepsilon_{3,i}^{(t)}) \in \mathbb{R}_{\ge 0}^3$（可因节点而异，不致混淆时省略下标 $i$）与候选契约 $(\Pi^{(t)}, \mathsf{cert}^{(t)})$。设每个节点 $i \in V$ 以总预算 $\varepsilon_{\mathrm{tot}} \ge 0$ 初始化 $\Accountant_i$，在 $\varepsilon_1^{(t)} > 0$ 时发布下三角 RR 比特 $\mathbf{r}_i^{(t)} = (\mathrm{RR}_{\varepsilon_1^{(t)}}(a_{ik}))_{0 \le k < i}$，且仅当 $\Accountant_i$、$\Sanitize_i$ 与 $\VerifyCert$ 全部通过、并且 $\varepsilon_3^{(t)} > 0$ 或 $\GS_i^{(t)} = 0$ 时，才以读取 $P_i$ 前独立均匀抽取的 $\pi^{(t)} \sim \mathrm{Unif}(\mathfrak{S}_V)$ 执行本地计数（否则输出 $\bot$）。则：
+\begin{enumerate}
+    \item \textbf{（单轮保证）}给定任意历史公开记录 $\mathcal{H}_{t-1}$，节点 $i$ 第 $t$ 轮输出满足 $\varepsilon_i^{(t)}$-节点级边 LDP（$\varepsilon_i^{(t)} = \varepsilon_{1,i}^{(t)} + \varepsilon_{2,i}^{(t)} + \varepsilon_{3,i}^{(t)}$）；若所有节点均执行上述检查，则对每条边 $\{u,v\}$（$u > v$），整图第 $t$ 轮联合输出满足 $(\varepsilon_{1,u}^{(t)} + \varepsilon_{2,u}^{(t)} + \varepsilon_{2,v}^{(t)} + \varepsilon_{3,u}^{(t)} + \varepsilon_{3,v}^{(t)})$-关系级边 LDP，该值不超过 $\varepsilon_u^{(t)} + \varepsilon_v^{(t)}$，切分相同时等于 $\varepsilon_1^{(t)} + 2\varepsilon_2^{(t)} + 2\varepsilon_3^{(t)}$；
+    \item \textbf{（多轮累计保证）}在全部 $T$ 轮自适应交互上，节点 $i$ 的联合输出记录无条件满足 $\varepsilon_{\mathrm{tot}}$-节点级边 LDP；当所有节点均强制总预算 $\varepsilon_{\mathrm{tot}}$ 时，整图联合输出记录无条件满足 $2\varepsilon_{\mathrm{tot}}$-关系级边 LDP。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\textbf{第一部分（给定 $\mathcal{H}_{t-1}$ 的单轮分析）。}
+固定节点 $i$ 及仅在 $a_{ij}$（$j \ne i$）处不同的 $\mathbf{a}_i \sim \mathbf{a}_i'$。因策展者与聚合器仅观测公开历史 $\mathcal{H}_{t-1}$，$(\alpha^{(t)}, \varepsilon_1^{(t)}, \varepsilon_2^{(t)}, \varepsilon_3^{(t)})$ 为 $\mathcal{H}_{t-1}$ 的可测函数。若 $\Accountant_i$ 拒绝（$\varepsilon^{(t)} > B_i^{(t-1)}$），由引理~\ref{lem:sanitize}（2）知两侧均确定性输出 $\bot$（比值为 $1 \le e^{\varepsilon^{(t)}}$）。否则 $B_i^{(t)} = B_i^{(t-1)} - \varepsilon^{(t)} \ge 0$，给定其余节点本轮消息，由链式法则（顺序组合），节点 $i$ 的单轮条件密度为 $p(y_i^{(t)} \mid \mathbf{a}_i)\, p(\mathbf{r}_i^{(t)} \mid \mathbf{a}_i)\, p(z_i^{(t)} \mid \mathbf{a}_i, \{y_j^{(t)}\}_{j \in V}, \tau_{\mathrm{raw}}^{(t)})$，末项以已发布度数及含 $\mathbf{r}_i^{(t)}$ 的负载为条件：
+\begin{itemize}
+    \item 度数项 $y_i^{(t)}$：若 $\varepsilon_2^{(t)} = 0$（未使用或复用历史度数）比值为 $1$；否则 $|d_i - d_i'| = 1$ 使 $y_i^{(t)} = d_i + \Lap(1/\varepsilon_2^{(t)})$ 的密度比不超过 $e^{\varepsilon_2^{(t)}}$\cite[Thm.~3.6]{dwork2014algorithmic}，Chung--Lu 在线发布选择仅读取 $\{y_u^{(t)}\}$ 与 $\mathcal{H}_{t-1}$，属于后处理\cite[Prop.~2.1]{dwork2014algorithmic}。
+    \item 边发布项 $\mathbf{r}_i^{(t)}$：若 $\varepsilon_1^{(t)} = 0$ 比值为 $1$；否则 $\mathbf{r}_i^{(t)} = (\mathrm{RR}_{\varepsilon_1^{(t)}}(a_{ik}))_{0 \le k < i}$ 至多在 $k = j$（当 $j < i$）一位依赖 $a_{ij}$，比值不超过 $e^{\varepsilon_1^{(t)}}$\cite[Sec.~3.2]{imola2021locally}。$D_i, \dhatmax$、视图净化及式~\eqref{eq:supp_nam} 均为后处理。
+    \item 本地计数项 $z_i^{(t)}$：由引理~\ref{lem:sanitize}（2），$\Sanitize_i$、$\VerifyCert$ 与条件 $\varepsilon_3^{(t)} > 0 \lor \GS_i^{(t)} = 0$ 在两侧的中止结果一致且给出相同的 $\GS_i^{(t)} = \GS_{\mathrm{claim}}^{(t)} \ge \GS_{\mathrm{own}}^{(t)}$。未中止时，$\tau$ 满足 $\mathcal{F}_{\mathrm{local}}$，对每个固定置换 $\pi$，由定理~\ref{thm:supp_soundness} 知 $|\Pi_{\tau,\pi}^{(t)}(P_i) - \Pi_{\tau,\pi}^{(t)}(P_i')| \le \GS_{\mathrm{own}}^{(t)} \le \GS_i^{(t)}$，故 $p(z_i^{(t)} \mid \mathbf{a}_i, \tau, \pi) \le e^{\varepsilon_3^{(t)}} p(z_i^{(t)} \mid \mathbf{a}_i', \tau, \pi)$。再对独立于 $(\mathbf{a}_i, \tau)$ 的均匀置换 $\pi^{(t)} \sim \mathrm{Unif}(\mathfrak{S}_V)$ 求期望：
+    \[
+    p(z_i^{(t)} \mid \mathbf{a}_i, \tau) = \frac{1}{n!}\sum_{\pi \in \mathfrak{S}_V} p(z_i^{(t)} \mid \mathbf{a}_i, \tau, \pi) \le e^{\varepsilon_3^{(t)}} \frac{1}{n!}\sum_{\pi \in \mathfrak{S}_V} p(z_i^{(t)} \mid \mathbf{a}_i', \tau, \pi) = e^{\varepsilon_3^{(t)}} p(z_i^{(t)} \mid \mathbf{a}_i', \tau).
+    \]
+\end{itemize}
+三项条件比值相乘得 $e^{\varepsilon_1^{(t)} + \varepsilon_2^{(t)} + \varepsilon_3^{(t)}}$。在关系级相邻性\cite[Def.~3]{imola2021locally}下且所有节点均执行检查时，翻转一条无向边 $\{u,v\}$（$u > v$）不改变 $\mathbf{r}_v^{(t)}$ 及（给定已发布 $\{y_j^{(t)}\}_{j \in V}$ 与 $\tau_{\mathrm{raw}}^{(t)}$ 时）其余节点的条件因子，仅影响 $(y_u^{(t)}, y_v^{(t)}, \mathbf{r}_u^{(t)}, z_u^{(t)}, z_v^{(t)})$ 五个因子，条件比值相乘得 $e^{\varepsilon_{1,u}^{(t)} + \varepsilon_{2,u}^{(t)} + \varepsilon_{2,v}^{(t)} + \varepsilon_{3,u}^{(t)} + \varepsilon_{3,v}^{(t)}}$，细化了\cite[Prop.~1]{imola2021locally}的通用 $2\varepsilon$ 界。
+
+\textbf{第二部分（多轮自适应组合）。}
+记节点 $i$ 第 $t$ 轮实际消耗预算为 $\tilde{\varepsilon}_i^{(t)}(\mathcal{H}_{t-1}) \in \{0, \varepsilon_i^{(t)}\}$。由定义~\ref{def:accountant}，在每条公开历史轨迹上恒有 $\sum_{t=1}^T \tilde{\varepsilon}_i^{(t)}(\mathcal{H}_{t-1}) = \varepsilon_{\mathrm{tot}} - B_i^{(T)} \le \varepsilon_{\mathrm{tot}}$。因 $\varepsilon_i^{(t)}$ 依赖 $\mathcal{H}_{t-1}$ 自适应选取，由条件概率链式法则（纯 DP 隐私过滤器\cite{rogers2016privacy}），节点 $i$ 的 $T$ 轮联合似然比不超过 $\exp\bigl(\sum_{t=1}^T \tilde{\varepsilon}_i^{(t)}\bigr) \le e^{\varepsilon_{\mathrm{tot}}}$；对无向边 $\{u,v\}$，由第一部分，第 $t$ 轮联合消耗不超过 $\tilde{\varepsilon}_u^{(t)} + \tilde{\varepsilon}_v^{(t)}$（被拒绝的端点不发布任何输出），对 $t = 1, \dots, T$ 求和不超过 $2\varepsilon_{\mathrm{tot}}$。以上均假设理想 Laplace 采样，实现中应使用抗浮点攻击的采样器\cite{mironov2012significance}。
+\end{proof}
+
+\begin{remark}[预裁剪边发布的敏感度说明]
+\label{rem:preclip}
+定理~\ref{thm:supp_ldp} 与正文一致，直接对未裁剪下三角比特 $(a_{ik})_{k < i}$ 施加 RR（两种发布模式均如此：本地度数裁剪 $Q_i = \Proj_\pi(P_i, D_i)$ 仅在第三阶段程序内部执行，RR 消息与 $\pi$ 无关，且 $\mathbb{E}[A(j,k)] = a_{jk}$ 严格无偏）。若系统变体在 RR 之前先对邻居表做均匀随机序裁剪 $\Proj_\sigma(P_i, D_i)$，当 $|P_i| \ge D_i$ 时增删一条边至多引起一进一出两位变化；此时若要维持边发布阶段的 $\varepsilon_1^{(t)}$-边 LDP，可采用不触发替补提升的尾追加边裁剪\cite{imola2022communication}（敏感度为 $1$），或将单比特 RR 预算标定为 $\varepsilon_1^{(t)}/2$。
+\end{remark}
+
+\bibliographystyle{IEEEtran}
+{\small\bibliography{references}}
+
+\end{document}

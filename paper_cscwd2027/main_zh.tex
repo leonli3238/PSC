@@ -33,7 +33,8 @@
   {0pt}
   {\thmname{#1}\thmnumber{~#2}\thmnote{（#3）}}
 \theoremstyle{ieeeitalic}
-\newtheorem{proposition}{命题}
+\newtheorem{lemma}{引理}
+\newtheorem{theorem}{定理}
 \renewcommand{\proofname}{证明}
 
 \renewenvironment{proof}[1][\proofname]{\par
@@ -86,7 +87,7 @@
 
 \hypersetup{
   pdftitle={CertiCount：面向本地隐私图计数的 LLM 合成估计器认证（中文译文）},
-  pdfauthor={Anonymous Authors}
+  pdfauthor={李澜, 桑应朋}
 }
 
 \setlength{\parindent}{2em}
@@ -96,47 +97,54 @@
 \hbadness=10000
 
 \begin{document}
+\makeatletter
+\def\bstctlcite{\@ifnextchar[{\@bstctlcite}{\@bstctlcite[@auxout]}}
+\def\@bstctlcite[#1]#2{\@bsphack
+  \@for\@citeb:=#2\do{%
+    \edef\@citeb{\expandafter\@firstofone\@citeb}%
+    \if@filesw\immediate\write\csname #1\endcsname{\string\citation{\@citeb}}\fi}%
+  \@esphack}
+\makeatother
+\bstctlcite{IEEEexample:BSTcontrol}
 
 \begin{center}
 {\LARGE\bfseries CertiCount：面向本地隐私图计数的 LLM 合成估计器认证\par}
 \vspace{0.7em}
 {\large CertiCount: Certifying LLM-Synthesized Estimators for Locally Private Graph Counting\par}
-\vspace{0.9em}
-{\large 匿名作者\par}
-\vspace{0.25em}
-单位占位\\
-Email: placeholder@domain.org
+\vspace{0.8em}
+{\large 李澜$^{*}$，桑应朋$^{*\dagger}$\par}
+\vspace{0.35em}
+{\small
+$^{*}$中山大学计算机学院，广州 510006，中国\\
+$^{\dagger}$通信作者（Corresponding author）\\
+lilan37@mail2.sysu.edu.cn, sangyp@mail.sysu.edu.cn\par}
 \end{center}
 
 \vspace{0.8em}
 \noindent{\large\bfseries 摘要}\par
 \vspace{0.3em}
-近期研究展示了大语言模型（LLM）在处理各类图查询问题上的能力，但由于组合计数误差与上下文溢出，子结构计数在可扩展性与精度上仍具挑战。将敏感的邻居列表直接嵌入节点智能体的输入提示词，还会引入严重的隐私风险：按理想规则全局敏感度（$\GS$）校准的噪声无法保护不稳定的 LLM 输出，而未经验证的策展者规则也阻碍了安全的可扩展性。本文\textbf{首次}将验证器引导的 LLM 代码生成引入面向差分隐私（DP）的智能体任务中，在 $\varepsilon$-边本地差分隐私（LDP）下将自然语言查询合成与确定性本地执行解耦。不同于依赖提示词节点计数与预设规则的多智能体框架，本文提出的 \textbf{CertiCount} 框架仅利用公开元数据，由不可信策展者智能体在受限的图 LDP 领域特定语言（DSL）中合成估计器，并结合诊断修复与合成图仿真筛选。同时，CertiCount \textbf{首次}实现了面向不可信 LLM 设计者的节点可验证敏感度认证：通过抽象解释静态推导 $\GS$ 上界，由各节点在无 LLM 参与的本地执行前独立重推导验证。在六个真实数据集上的大量实验——包括\textbf{首个}针对多智能体 LDP 执行的经验隐私审计——验证了 CertiCount 的有效性：其显著优于多智能体 LLM 基线、逼近专家估计器、消除了经验敏感度违规，并实现了面向未见子图查询的零样本认证合成。
+大语言模型（LLM）为即席图查询提供了自然的交互接口，但在去中心化子结构计数中仍受限于组合误计与上下文溢出。在多方协同图分析中，将私有邻居列表直接嵌入节点提示词还会破坏本地隐私保证：按理想规则全局敏感度（$\GS$）校准的拉普拉斯噪声无法约束不稳定的节点 LLM 输出，而未经验证的策展者规则可能静默低估敏感度。本文提出 \textbf{CertiCount}，在 $\varepsilon$-边本地差分隐私（LDP）下通过验证器引导的代码合成，将自然语言查询设计与无 LLM 参与的确定性本地执行解耦。不可信策展者智能体仅在公开元数据上，于类型化的图 LDP 领域特定语言（DSL）中合成候选估计器，并经由分阶段诊断修复与零预算合成图仿真筛选统计退化设计。为抵御不可信策展者，CertiCount 引入节点可验证的敏感度认证：静态分析器通过抽象解释推导 $\GS$ 上界，各数据持有节点在本地确定性执行前独立重推导并核验证书。在六个真实网络上的实验——结合针对多智能体 LDP 执行的经验隐私审计——表明，CertiCount 显著优于多智能体 LLM 基线、紧追专家估计器、消除了经验敏感度违规，并可零样本泛化至未见子图查询。
 
 \vspace{0.45em}
-\noindent\textbf{关键词：}本地差分隐私，图子结构计数，程序合成，敏感度分析，大语言模型
+\noindent\textbf{关键词：}本地差分隐私，多方协同分析，子结构计数，LLM 程序合成，敏感度认证
 
 \section{引言}
 \label{sec:intro}
 
-计数小型图子结构——例如节点度数、$k$-星、楔形和三角形——是刻画社交、通信、金融和生物网络中连通性、聚类与交互模式的基础\cite{imola2021locally,he2025robust}。随着数据分析日益把大语言模型（LLM）用作自然语言接口\cite{wang2023can,chen2024graphwiz}，分析人员希望提出即席图查询，而不必为每项任务手工设计专用算法。然而，真实网络中的边编码着机密关系，把原始图集中起来会使用户暴露于数据泄露或不可信的策展者\cite{dwork2014algorithmic,imola2021locally}。边本地差分隐私（$\varepsilon$-edge LDP）\cite{imola2021locally,imola2022communication}通过把每个节点的邻居列表留在本地、并在发布前扰动全部出站消息，来降低这一风险。
+计数小型图子结构（度数、$k$-星、楔形、三角形）是刻画社交、通信和生物网络中连通性与聚类特性的基础\cite{imola2021locally,he2025robust}。随着大语言模型（LLM）成为自然语言分析接口\cite{wang2023can,chen2024graphwiz}，分析人员希望直接发起即席图查询，而不必为每类模式专门推导算法。然而，网络中的边承载着机密关系，边本地差分隐私（$\varepsilon$-edge LDP）\cite{imola2021locally,imola2022communication}通过将邻居列表保留在节点本地、并扰动全部出站消息来保护隐私。此类图分析本质上是一场\textbf{多方协同计算}：分析人员提出查询、策展者设计估计器、聚合器汇总报告、各数据持有者在本地计算——但任何一方都既不能接触原始边，也不能盲目信任他方的代码或敏感度声明。
 
-现有范式面临可扩展性与可信性之间的张力。经典 $\varepsilon$-边 LDP 协议\cite{imola2021locally,imola2022communication,he2025robust,guo2025nam}借助多轮度数界定和偏差校正后的边发布取得较高效用，但要求专家为每种模式推导定制的无偏估计器以及全局敏感度（$\GS$）界，因而难以超出预设模板。与之相对，PSC 等多智能体 LLM 框架\cite{zhang2026psc}通过协调三方来自动化分布式计数：制定计数规则的不可信策展者 LLM、把 $\varepsilon = \varepsilon_1 + \varepsilon_2 + \varepsilon_3$ 拆开的隐私控制器，以及在私有邻居列表上计数本地模式、再加入 $\Lap(\GS/\varepsilon_3)$ 噪声的节点 LLM 智能体。
-
-尽管查询指定被简化了，把 LLM 直接放进规则制定和私有本地执行，会带来三个根本挑战：
+现有范式在可扩展性与可信性之间存在明显张力。经典 $\varepsilon$-边 LDP 协议\cite{imola2021locally,imola2022communication,he2025robust,guo2025nam}借助度数界定和偏差校正发布取得了较高效用，但需要专家为每种模式逐一推导无偏估计器及全局敏感度（$\GS$）上界。PSC 等多智能体 LLM 框架\cite{zhang2026psc}通过不可信策展者 LLM 制定规则、隐私控制器划分预算 $\varepsilon = \varepsilon_1 + \varepsilon_2 + \varepsilon_3$、节点 LLM 智能体计数本地子结构后再注入 $\Lap(\GS/\varepsilon_3)$ 噪声来实现自动化。然而，让 LLM 同时参与规则制定与私有本地执行会带来三项核心挑战：
 \begin{itemize}
-    \item \textbf{不可靠的组合执行与上下文瓶颈。}LLM 难以在长上下文上做精确的组合计数\cite{liu2023lost}；把私有邻居列表和稠密的随机响应（RR）含噪边一起序列化成提示词中的节点对文本，会随着图规模增大而溢出上下文窗口\cite{zhang2026psc}，造成严重的计数错误或执行失败。
-    \item \textbf{黑盒执行使隐私保证失效。}只有当加噪前的映射敏感度至多为 $\GS$ 时，加入 $\Lap(\GS/\varepsilon_3)$ 噪声才能保证 $\varepsilon_3$-边 LDP\cite{dwork2014algorithmic}。若按理想规则的理论 $\GS$ 来校准噪声，实际却去扰动不稳定的节点 LLM 输出，那么只要一条边的翻转引起不成比例的输出变化，该保证就会被打破。
-    \item \textbf{不可信的规则合成与统计退化。}要超出固定模板，就必须在不可信策展者之下合成新的估计器；其提出的逻辑或所声称的 $\GS$ 都可能有误，从而带来静默的隐私违规。此外，即使程序在隐私上有效，如果把非线性组合直接作用到稠密的 RR 扰动行上、又不校正假边，统计上仍会退化。
+    \item \textbf{不可靠的组合计数与上下文瓶颈。}LLM 难以在长上下文中精确计数\cite{liu2023lost}；将私有邻居列表与稠密的随机响应（RR）含噪边序列化进提示词，会随图规模增大而溢出上下文窗口\cite{zhang2026psc}。
+    \item \textbf{黑盒执行破坏隐私保证。}仅当加噪前映射的敏感度不超过 $\GS$ 时，$\Lap(\GS/\varepsilon_3)$ 噪声才满足 $\varepsilon_3$-边 LDP\cite{dwork2014algorithmic}，而不稳定的节点 LLM 输出会直接打破这一前提。
+    \item \textbf{不可信合成与统计退化。}不可信策展者给出的计数逻辑或声称的 $\GS$ 可能出错，引发静默隐私泄露；即便程序满足隐私约束，若对 RR 含噪行直接施加未做偏差校正的非线性组合，估计器在统计上也会严重退化。
 \end{itemize}
 
-针对这些挑战，本文提出 \textbf{CertiCount}（图~\ref{fig:arch}）。这是一个由严格职责分离所约束的验证器引导合成与认证执行框架：\textbf{LLM 负责设计，系统负责认证，节点执行代码}。LLM 被限制在只针对公开元数据（查询描述与节点数 $n$）的离线循环中；不可信的策展者 LLM 在受限的图 LDP 领域特定语言（DSL）中合成候选估计器。该 DSL 被解析为抽象语法树（AST），并且从不传入 Python \texttt{eval}。在既有边 LDP 原语——逐节点边裁剪\cite{imola2022communication}、无偏含噪邻接矩阵（NAM-DPRD）\cite{guo2025nam}，以及 RR 发布——之上，CertiCount 把策展者 LLM 与确定性的语法、敏感度、语义和小图证伪检查器配对，进行会话内的迭代修复。执行之前，静态分析器（$\DeriveGS$）通过抽象解释推导 $\GS$ 界；在公开合成图上的零预算仿真\cite{holme2002growing,chung2002connected}过滤退化估计器；每个节点再根据公开参数独立重推导并验证敏感度证书（$\VerifyCert$），然后进行确定性本地执行，且不调用节点 LLM。
-
-概括而言，本文有三项主要贡献：
+为此，本文提出 \textbf{CertiCount}（图~\ref{fig:arch}），一个建立在严格职责分离之上的验证器引导合成与认证执行框架：\textbf{LLM 负责设计，系统负责认证，节点执行代码}。不可信策展者 LLM 仅在公开元数据（查询描述与节点数 $n$）上离线运行，在受限的图 LDP 领域特定语言（DSL）中编写候选估计器。建立在成熟边 LDP 原语——RR 边发布、逐节点边裁剪\cite{imola2022communication}与无偏含噪邻接矩阵（NAM-DPRD）\cite{guo2025nam}——之上，CertiCount 利用确定性的语法、敏感度、无噪声语义与小图证伪检查器对草稿进行迭代修复。执行前，静态分析器（$\DeriveGS$）通过抽象解释推导 $\GS$ 上界，公开合成图上的零预算仿真\cite{holme2002growing,chung2002connected}过滤统计退化候选，各节点再独立重推导敏感度证书（$\VerifyCert$）并以确定性代码完成本地执行。经认证的程序充当互不信任各方之间可核验的契约，将“LLM—验证器”交互转化为协同设计循环。本文的主要贡献如下：
 \begin{itemize}
-    \item \textbf{面向智能体差分隐私合成 LLM 代码：}据我们所知，CertiCount \textbf{首次}将验证器引导的 LLM 代码生成引入面向差分隐私的智能体任务中，在 $\varepsilon$-边 LDP 下将自然语言查询合成与零节点 LLM 调用的确定性本地执行解耦，从根本上消除计数误差与上下文瓶颈。
-    \item \textbf{认证节点敏感度与筛选估计器：}\textbf{首次}构建了抵御不可信 LLM 设计者的节点可验证敏感度认证机制，结合受限图 LDP DSL、基于抽象解释的静态 $\GS$ 推导、节点侧独立证书重推导，以及过滤统计退化估计器的零预算合成图仿真。
-    \item \textbf{结合诊断修复草稿与审计 LDP：}利用分阶段确定性检查器诊断以更低 LLM 成本提升认证产出率；在六个真实数据集上——包含\textbf{首个}针对多智能体 LDP 执行的经验隐私审计——验证了 CertiCount 可消除敏感度违规、逼近专家估计器，并零样本泛化至未见子图查询。
+    \item \textbf{面向智能体差分隐私合成 LLM 代码：}据我们所知，CertiCount \textbf{首次}在 $\varepsilon$-边 LDP 下借助验证器引导代码生成，将自然语言 DP 查询合成与零 LLM 参与的确定性本地执行解耦。
+    \item \textbf{节点可验证敏感度认证与估计器选择：}提出抵御不可信策展者的节点可验证敏感度认证机制，结合类型化图 LDP DSL、静态 $\GS$ 推导、本地证书重推导，以及过滤统计退化估计器的零预算仿真。
+    \item \textbf{诊断引导修复与多智能体 LDP 审计：}利用分阶段确定性诊断以更低 LLM 开销提升认证产出率；在六个真实图及针对多智能体 LDP 执行的经验隐私审计中，CertiCount 消除了敏感度违规、紧追专家估计器，并可零样本泛化至未见子图查询。
 \end{itemize}
 
 \section{相关工作}
@@ -154,24 +162,25 @@ LightDP\cite{zhang2017lightdp}和 Fuzzi\cite{zhang2019fuzzi}通过关系类型�
 \section{系统与威胁模型}
 \label{sec:model}
 
-\begin{center}
+\begin{figure}[htbp]
+\centering
 \includegraphics[width=\textwidth]{figures/CertiCount.png}
-\captionof{figure}{CertiCount 的端到端系统架构：不可信策展者服务器在公开元数据上以零隐私预算完成离线合成、诊断修复与仿真筛选，经预算与发布控制器下发认证契约，各节点在可信本地服务器上独立运行 $\VerifyCert$ 并确定性执行（不调用节点 LLM），遇到低估敏感度的证书则直接中止。}
+\caption{CertiCount 的端到端系统架构：不可信策展者服务器在公开元数据上以零隐私预算完成离线合成、诊断修复与仿真筛选，经预算与发布控制器下发认证契约，各节点在可信本地服务器上独立运行 $\VerifyCert$ 并确定性执行（不调用节点 LLM），遇到低估敏感度的证书则直接中止。}
 \label{fig:arch}
-\end{center}
+\end{figure}
 
 \parhead{建模图、查询与信任边界。}
-设 $G=(V,E)$ 为无向无权简单图，$n=|V|$，节点为 $\{0,\dots,n-1\}$。每个节点 $i \in V$ 私有地持有其邻接向量 $A_i \in \{0,1\}^n$，即真实邻居集 $P_i = \{j \in V \setminus \{i\} : (i,j) \in E\}$，度数为 $d_i = |P_i|$。给定公开的 $n$、预算 $\varepsilon > 0$ 和自然语言查询 $Q$，系统估计目标计数 $f(G)$。如图~\ref{fig:arch} 所示，策展者与聚合器是\textbf{不可信的}（只能看到公开元数据和扰动后的输出记录，并且可能下发错误程序或被低估的证书）；每个节点 $i$ 运行在\textbf{可信本地服务器}上，$P_i$ 从不进入 LLM 提示词，验证、AST 执行、投影和噪声采样都在本地代码中确定性运行。
+设 $G=(V,E)$ 为无向无权简单图，$n=|V|$，节点为 $\{0,\dots,n-1\}$。每个节点 $i \in V$ 私有持有其邻接向量 $\mathbf{a}_i \in \{0,1\}^n$（$a_{ii}=0$），即真实邻居集 $P_i = \{j \in V \setminus \{i\} : (i,j) \in E\}$，度数为 $d_i = |P_i|$。给定公开的 $n$、预算 $\varepsilon > 0$ 和自然语言查询 $Q$，系统估计目标计数 $f(G)$。如图~\ref{fig:arch} 所示，策展者与聚合器是\textbf{不可信的}（只能看到公开元数据和扰动后的输出记录，并且可能下发错误程序或被低估的证书）；每个节点 $i$ 运行在\textbf{可信本地服务器}上，$P_i$ 从不进入 LLM 提示词，验证、AST 执行、投影和噪声采样都在本地代码中确定性运行。
 
 \parhead{定义节点级 $\varepsilon$-边 LDP 与划分预算。}
-沿用\cite{imola2021locally,zhang2026psc}，若 $A_i, A_i' \in \{0,1\}^n$ 只在一个比特上不同，则它们相邻（$A_i \sim A_i'$）。若对所有 $A_i \sim A_i'$ 以及可测集 $S$，都有 $\Pr[\mathcal{R}_i(A_i) \in S] \le e^{\varepsilon}\Pr[\mathcal{R}_i(A_i') \in S]$，则节点 $i$ 的联合输出记录 $\mathcal{R}_i(A_i)$ 满足节点级 $\varepsilon$-边 LDP。CertiCount 把 $\varepsilon = \varepsilon_1 + \varepsilon_2 + \varepsilon_3$ 加以划分（未使用的步骤置为 $0$ 并重新缩放）：
+沿用\cite{imola2021locally,zhang2026psc}，若 $\mathbf{a}_i, \mathbf{a}_i' \in \{0,1\}^n$ 只在一个非自身比特上不同，则它们相邻（$\mathbf{a}_i \sim \mathbf{a}_i'$）。若对所有 $\mathbf{a}_i \sim \mathbf{a}_i'$ 以及可测集 $S$，都有 $\Pr[\mathcal{R}_i(\mathbf{a}_i) \in S] \le e^{\varepsilon}\Pr[\mathcal{R}_i(\mathbf{a}_i') \in S]$，则节点 $i$ 的联合输出记录 $\mathcal{R}_i(\mathbf{a}_i)$ 满足节点级 $\varepsilon$-边 LDP。CertiCount 把 $\varepsilon = \varepsilon_1 + \varepsilon_2 + \varepsilon_3$ 加以划分（未使用的步骤置为 $0$ 并重新缩放）：
 （1）\textbf{度数发布（$\varepsilon_2$）}：节点 $i$ 发布 $y_i = d_i + \Lap(1/\varepsilon_2)$，得到逐节点边裁剪界 $D_i = \lfloor \max(y_i, 0) + \alpha \rfloor$\cite{imola2022communication}（$\alpha \ge 0$），以及全局 $\dhatmax = \min(n-1, \max_j \lfloor \max(y_j, 0) \rfloor)$；
-（2）\textbf{边发布（$\varepsilon_1$）}：下三角比特由 Warner 随机响应扰动，翻转概率为 $1/(1+e^{\varepsilon_1})$，形成对称的 $\dhatmax$-投影含噪行 $N(\cdot)$，或者在按 $D_i$ 裁剪后的列表上形成无偏 NAM-DPRD 矩阵\cite{guo2025nam}。其中 $A(j,j)=0$，并且对 $j \neq k$、RR 比特 $\tilde{a}_{jk} \in \{0,1\}$，
+（2）\textbf{边发布（$\varepsilon_1$）}：下三角比特由 Warner 随机响应扰动，翻转概率为 $1/(1+e^{\varepsilon_1})$，形成对称的 $\dhatmax$-投影含噪行 $N(\cdot)$，或者形成无偏 NAM-DPRD 矩阵\cite{guo2025nam}。RR 始终作用于未裁剪的邻接向量 $\mathbf{a}_i$，度数裁剪 $Q_i = \Proj_\pi(P_i, D_i)$ 仅在程序 $\Pi$ 内部执行，因此 $\mathbb{E}[A(j,k)] = a_{jk}$。其中 $A(j,j)=0$，并且对 $j \neq k$、下三角 RR 比特 $\tilde{a}_{jk} = \tilde{a}_{kj} \in \{0,1\}$，
 \begin{equation}
 A(j,k) = \frac{\tilde{a}_{jk}(e^{\varepsilon_1}+1)-1}{e^{\varepsilon_1}-1} \in \Bigl\{-\frac{1}{e^{\varepsilon_1}-1},\, \frac{e^{\varepsilon_1}}{e^{\varepsilon_1}-1}\Bigr\};
 \label{eq:nam}
 \end{equation}
-（3）\textbf{本地计数（$\varepsilon_3$）}：节点 $i$ 上报 $z_i = \Pi(P_i) + \Lap(\GS_i/\varepsilon_3)$，供公开的后处理聚合。在两条显式前提下，由自适应顺序组合\cite{dwork2014algorithmic}可得节点级 $(\varepsilon_1+\varepsilon_2+\varepsilon_3)$-边 LDP：（P1）推导出的 $\GS_i$ 对所有 $P_i \sim P_i'$ 界定 $|\Pi(P_i)-\Pi(P_i')|$；（P2）在一次运行中，节点 $i$ 处的全部 \texttt{project} 调用共享同一个与 $P_i$ 独立的随机顶点顺序。在关系级记账下——一条无向边 $(u,v)$ 会同时改变 $A_u$ 和 $A_v$，而下三角 RR 只扰动 $(u,v)$ 一次——各输出记录上保守的联合预算为 $\varepsilon_1 + 2\varepsilon_2 + 2\varepsilon_3$。
+（3）\textbf{本地计数（$\varepsilon_3$）}：节点 $i$ 采用经本地验证的敏感度 $\GS_i$ 与本地预算账本 $B_i \le \varepsilon_{\mathrm{tot}}$（见第~\ref{sec:cert}~节；复用自身已发布的 $y_i$ 或 RR 比特的隐私代价为 $0$），上报 $z_i = \Pi(P_i) + \Lap(\GS_i/\varepsilon_3)$（当 $\GS_i = 0$ 时不加噪）供后处理聚合。由定理~\ref{thm:privacy}，单次查询满足节点级 $(\varepsilon_1+\varepsilon_2+\varepsilon_3)$-边 LDP（跨查询累计不超过 $\varepsilon_{\mathrm{tot}}$）；在关系级记账\cite[Def.~3]{imola2021locally}下——一条无向边 $(u,v)$ 同时改变 $\mathbf{a}_u$ 和 $\mathbf{a}_v$，而下三角 RR 只扰动 $(u,v)$ 一次——单次联合预算为 $\varepsilon_1 + 2\varepsilon_2 + 2\varepsilon_3$（跨查询累计不超过 $2\varepsilon_{\mathrm{tot}}$）。
 
 \section{\texorpdfstring{\textbf{CertiCount} 的设计}{CertiCount 的设计}}
 \label{sec:design}
@@ -210,74 +219,37 @@ CertiCount 只通过 \texttt{ast} 解析一个带类型的直线式 Python 子�
 \end{center}
 
 \parhead{在耦合随机序下投影集合。}
-若多次 \texttt{project} 调用各自抽取独立的随机子集，嵌套表达式上的替换敏感度可能被破坏，例如 $|\texttt{project}(P, D) - \texttt{project}(\texttt{project}(P, 2D), D)|$。为强制前提（P2），耦合算子 $\Proj_\pi$ 在读取 $P_i$ 之前抽取 $V$ 的一个均匀随机置换 $\pi$，并保留 $S$ 在 $\pi$ 下的前 $\lfloor k \rfloor$ 个顶点。因此当 $b \le a$ 时，$\Proj_\pi(\Proj_\pi(S, a), b) = \Proj_\pi(S, b)$；并且 $P_i \sim P_i'$ 对 $\Proj_\pi(P_i, D_i)$ 的改变至多是一次顶点交换（$|\cdot \triangle \cdot| \le 2$，大小变化 $\le 1$）。
+若多次 \texttt{project} 调用各自抽取独立的随机子集，嵌套表达式上的替换敏感度可能被破坏，例如 $|\texttt{project}(P, D) - \texttt{project}(\texttt{project}(P, 2D), D)|$。为此，耦合算子 $\Proj_\pi$ 在读取 $P_i$ 之前独立抽取 $V$ 的一个均匀随机置换 $\pi$，并保留 $S$ 在 $\pi$ 下的前 $\lfloor k \rfloor$ 个顶点。因此当 $b \le a$ 时，$\Proj_\pi(\Proj_\pi(S, a), b) = \Proj_\pi(S, b)$；$P_i \sim P_i'$ 对 $\Proj_\pi(P_i, D_i)$ 的改变至多是一次顶点交换，且同一 $\pi$ 下链式传递满足 $|\Proj_\pi(S,k) \triangle \Proj_\pi(S',k)| \le 2|S \triangle S'|$。
 
 \subsection{静态敏感度推导与节点验证}
 \label{sec:cert}
 
 给定公开参数 $\theta_i = (n, D_i, \dhatmax, \varepsilon_1)$ 以及图不变量 $\mathcal{F}$（有界对称行，以及非自反的 $P_i$），静态分析器 $\DeriveGS$ 在 AST 上传播抽象界：
 \begin{itemize}
-    \item \textbf{集合域：}每个集合 $S$ 跟踪 $(\mathrm{priv}, s_{\max}, \Delta_{\mathrm{sym}}, \Delta_{\mathrm{size}})$，用以在 $P_i \sim P_i'$ 下界定 $|S|$、$|S \triangle S'|$ 和 $||S|-|S'||$。\texttt{P} 为 $(\mathrm{true}, n-1, 1, 1)$，\texttt{N(x)} 为 $(\mathrm{false}, \min(\dhatmax, n-1), 0, 0)$，\texttt{project(S, k)} 给出 $(s', \min(2\Delta_{\mathrm{sym}}, 2s'), \min(\Delta_{\mathrm{size}}, s'))$，其中 $s' = \min(s_{\max}, \lfloor k \rfloor)$。把私有集合 $A$ 与公开集合 $B$（$\Delta_{\mathrm{sym}}(B)=0$）相交，可以把大小变化收紧为 $\lfloor (\Delta_{\mathrm{sym}}(A) + \Delta_{\mathrm{size}}(A))/2 \rfloor$，从而把 $|\texttt{project}(P, D) \cap N(j)|$ 的变化界定为 $1$。
+    \item \textbf{集合域：}每个集合 $S$ 跟踪 $(\mathrm{priv}, s_{\max}, \Delta_{\mathrm{sym}}, \Delta_{\mathrm{size}})$，用以在 $P_i \sim P_i'$ 下界定 $|S|$、$|S \triangle S'|$ 和 $||S|-|S'||$。\texttt{P} 为 $(\mathrm{true}, n-1, 1, 1)$，\texttt{N(x)} 为 $(\mathrm{false}, \min(\dhatmax, n-1), 0, 0)$，\texttt{project(S, k)} 给出 $(s', \min(2\Delta_{\mathrm{sym}}, 2s'), \min(\Delta_{\mathrm{size}}, s'))$，其中 $s' = \min(s_{\max}, \lfloor k \rfloor)$。把私有集合 $S$ 与公开集合 $T$（$\Delta_{\mathrm{sym}}(T)=0$）相交，可以把大小变化收紧为 $\lfloor (\Delta_{\mathrm{sym}}(S) + \Delta_{\mathrm{size}}(S))/2 \rfloor$，从而把 $|\texttt{project}(P, D) \cap N(j)|$ 的变化界定为 $1$。
     \item \textbf{数值精化：}每个数值跟踪 $(\mathrm{priv}, \delta, [\ell, u], \mathrm{int})$，并使用三条收紧规则：
     （i）\textbf{单变量精确求值}：每当 \texttt{P} 只通过一个整数计数 $X = \texttt{size}(S) \in [\ell, u]$ 进入时，计算 $\max_{|x-y|\le \Delta_X} |g(x)-g(y)|$，从而对 \texttt{comb(size(Q), k)} 和度数多项式都给出 $\binom{D_i-1}{k-1}$；
     （ii）\textbf{替换耦合求和与零对角}：把公开区间 $[\ell, u]$ 上的一次顶点交换界定为 $\max(|\ell|, |u|, u-\ell)$，并丢掉 $A(j,j)=0$，从而对矩阵三角形给出 $2(D_i-1)\bigl(1 + \frac{2}{e^{\varepsilon_1}-1}\bigr)$；
     （iii）\textbf{行对称}以及 $\texttt{self} \notin P_i$，在 \texttt{P \& N(self)} 上给出 $\dhatmax - 1$。
 \end{itemize}
 
-\parhead{在节点端独立验证证书。}
-给定 $(\Pi, \mathsf{cert})$，其中 $\mathsf{cert} = (\mathrm{digest}(\Pi), \theta_i, \mathcal{F}, \GS_{\mathrm{claim}})$，每个节点运行 $\VerifyCert$：检查 SHA-256 摘要和 $\theta_i$，强制 $\GS_{\mathrm{claim}} \in [0, \infty)$，拒绝其本地强制集合 $\mathcal{F}_{\mathrm{local}}$ 之外的不变量，并重算 $\GS_{\mathrm{own}} = \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}})$；若 $\GS_{\mathrm{claim}} < \GS_{\mathrm{own}}$ 则中止。
+将单赋值绑定内联后得到规范语法树 $e_\star$，对 $e_\star$ 做结构归纳即可证明：对任意满足 $\mathcal{F}$ 的公开视图 $\tau$、顶点序 $\pi$ 及 $P_i \sim P_i'$，均有 $|\Pi_{\tau,\pi}(P_i) - \Pi_{\tau,\pi}(P_i')| \le \DeriveGS(\Pi, \theta_i, \mathcal{F})$。具体而言，单步交换链给出 $|\Proj_\pi(S,k) \triangle \Proj_\pi(S',k)| \le \min(2\Delta_{\mathrm{sym}}, 2s')$；二元集合运算满足 $(S \circ T) \triangle (S' \circ T') \subseteq (S \triangle S') \cup (T \triangle T')$，且当 $T$ 固定、$S'=(S \cup X)\setminus Y$ 时，$|S' \circ T| - |S \circ T|$ 至多变化 $\max(|X|,|Y|) \le \lfloor(\Delta_{\mathrm{sym}}+\Delta_{\mathrm{size}})/2\rfloor$；在数值域上，\texttt{clip}、\texttt{min}、\texttt{max} 满足 $1$-Lipschitz 性，\texttt{comb} 与 \texttt{pow} 在 $\mathbb{Z}_{\ge 0}$ 上单调不减且离散凸，将求和域拆分为 $S \setminus S'$、$S' \setminus S$ 与 $S \cap S'$ 则严格导出精化规则（ii）--（iii）（交换的公开项差值 $\le u-\ell$，$A(j,j)=0$ 消去对角项，且当 $S \ne S'$ 时 $|S \cap S'| \le s_{\max}-1$）。第~\ref{sec:rq2}~节进一步通过证伪与模糊测试检验代码实现与上述规则的一致性。
 
-\begin{proposition}[条件性节点级边 LDP]
-\label{prop:privacy}
-在前提（P1）--（P2）下，对任意策展者输出 $(\Pi, \mathsf{cert})$，仅在 $\VerifyCert$ 成功之后于节点 $i$ 执行 $\Pi$，可使完整的节点输出记录满足 $(\varepsilon_1+\varepsilon_2+\varepsilon_3)$-边 LDP。
-\end{proposition}
-\begin{proof}[证明概要]
-度数发布 $y_i$ 满足 $\varepsilon_2$-LDP（$\GS=1$），$D_i$ 与 $\dhatmax$ 是其后处理；下三角 RR 满足 $\varepsilon_1$-LDP。在以公开输出记录为条件时，$\VerifyCert$ 保证在 $\theta_i, \mathcal{F}_{\mathrm{local}}$ 下有 $\GS_{\mathrm{used}} \ge \GS_{\mathrm{own}}$（是否中止只依赖公开输入）。由（P1）--（P2），$|\Pi(P_i) - \Pi(P_i')| \le \GS_{\mathrm{own}} \le \GS_{\mathrm{used}}$，因此 $\Pi(P_i) + \Lap(\GS_{\mathrm{used}}/\varepsilon_3)$ 满足 $\varepsilon_3$-LDP；再由自适应组合即得结论。
+\parhead{在节点端净化公开视图与独立验证证书。}
+在读取 $P_i$ 之前，节点 $i$ 先检查本地预算账本（$\varepsilon_i \le B_i$，扣减 $\varepsilon_i$ 否则中止），并在本地净化 $\tau$ 以强制满足 $\mathcal{F}_{\mathrm{local}}$：在 $N$ 模式下剔除自环、仅保留双向互认边 $v \in N(u) \land u \in N(v)$，且若存在 $|N(u)| > \dhatmax$ 则中止；在 $A$ 模式下由已发布的下三角 RR 比特按式~\eqref{eq:nam} 本地计算 $A(j,k)$ 并置 $A(j,j)=0$。随后给定 $\mathsf{cert} = (\mathrm{digest}(\Pi), \theta_i, \mathcal{F}, \GS_{\mathrm{claim}})$，$\VerifyCert$ 检查 SHA-256 摘要、$\theta_i$、$\GS_{\mathrm{claim}} \in [0, \infty)$ 以及 $\mathcal{F} \subseteq \mathcal{F}_{\mathrm{local}}$，重算 $\GS_{\mathrm{own}} = \DeriveGS(\Pi, \theta_i, \mathcal{F}_{\mathrm{local}})$，若 $\GS_{\mathrm{claim}} < \GS_{\mathrm{own}}$ 则中止，否则置 $\GS_i := \GS_{\mathrm{claim}} \ge \GS_{\mathrm{own}}$；此外若 $\GS_i > 0$ 而 $\varepsilon_3 = 0$，节点 $i$ 同样中止。
+
+\begin{theorem}[边本地差分隐私]
+\label{thm:privacy}
+在不可信策展者与不可信聚合器下，若节点 $i$ 仅在本地预算账本检查、公开视图净化、$\VerifyCert$ 以及 $\varepsilon_3 > 0$（当 $\GS_i > 0$ 时）门控均通过后执行自适应查询，则给定公开历史时单次查询满足 $\varepsilon_i$-节点级边 LDP（$\varepsilon_i = \varepsilon_1+\varepsilon_2+\varepsilon_3$），完整转录本满足 $\varepsilon_{\mathrm{tot}}$-节点级边 LDP；若所有节点均如此执行，边 $\{u,v\}$（$u>v$）的关系级代价单次至多为 $\varepsilon_u+\varepsilon_v$（切分相同时等于 $\varepsilon_1+2\varepsilon_2+2\varepsilon_3$），跨查询为 $2\varepsilon_{\mathrm{tot}}$。
+\end{theorem}
+\begin{proof}
+固定历史公开记录及仅在 $a_{ij}$（$j \ne i$）处不同的 $\mathbf{a}_i \sim \mathbf{a}_i'$。$(\Pi, \mathsf{cert})$、$\alpha$ 与预算划分仅使用公开历史，运行时发布选择仅依赖 $\{y_j\}$。若账本检查失败（$\varepsilon_i > B_i$），相邻输入一致中止（隐私损失为 $0$）；否则给定其余节点消息，由链式法则，节点 $i$ 的单轮密度为三个条件项之积 $p(y_i \mid \mathbf{a}_i)\,p(\mathbf{r}_i \mid \mathbf{a}_i)\,p(z_i \mid \mathbf{a}_i, \{y_j\}, \tau)$。由于 $d_i$ 敏感度为 $1$，第一项比值至多为 $e^{\varepsilon_2}$\cite[Thm.~3.6]{dwork2014algorithmic}；由于 $\mathbf{r}_i = \mathrm{RR}((a_{ik})_{k<i})$ 至多在 $j<i$ 时有一位依赖 $a_{ij}$，第二项比值至多为 $e^{\varepsilon_1}$\cite[Sec.~3.2]{imola2021locally}；$D_i$、$\dhatmax$、视图净化与式~\eqref{eq:nam} 均为后处理\cite[Prop.~2.1]{dwork2014algorithmic}。账本、视图净化、$\VerifyCert$、$\GS_i$ 与 $\varepsilon_3$ 门控仅读取 $(\Pi, \mathsf{cert})$ 与已发布输出，故中止事件在相邻输入下一致；未中止时，净化视图满足 $\mathcal{F}_{\mathrm{local}}$，对每个固定置换 $\pi$，由 $e_\star$ 上的结构归纳健全性及 $\GS_{\mathrm{own}} \le \GS_i$ 可知拉普拉斯密度比以 $e^{\varepsilon_3}$ 为界（$\GS_i = 0$ 时为 $1$），再对 $\Proj_\pi$ 中独立于数据的均匀置换 $\pi$ 求期望仍保持 $e^{\varepsilon_3}$。对无向边 $\{u,v\}$（$u>v$），按链式法则展开 $p(y,\mathbf{r},z \mid G) = \prod_w p(y_w \mid \mathbf{a}_w)p(\mathbf{r}_w \mid \mathbf{a}_w)p(z_w \mid \mathbf{a}_w, y, \mathbf{r})$ 时，$\mathbf{r}_v$ 与所有 $w \notin \{u,v\}$ 的条件因子均不变，仅改变 $(y_u, y_v, \mathbf{r}_u, z_u, z_v)$ 五项，代价为 $\varepsilon_{1,u}+\varepsilon_{2,u}+\varepsilon_{2,v}+\varepsilon_{3,u}+\varepsilon_{3,v} \le \varepsilon_u+\varepsilon_v$（参见\cite[Prop.~1]{imola2021locally}）；再由 $\sum_t \tilde{\varepsilon}_i^{(t)} \le \varepsilon_{\mathrm{tot}}$ 约束下的纯 DP 隐私过滤器\cite{rogers2016privacy}即得跨查询的 $\varepsilon_{\mathrm{tot}}$ 与 $2\varepsilon_{\mathrm{tot}}$。
 \end{proof}
-
-我们通过人工审计、小图证伪和差分模糊测试对前提（P1）进行验证（第~\ref{sec:rq2}~节）。
-
-\begin{center}
-\captionof{table}{六个数据集上 $\varepsilon=2$ 时的平均相对误差 $\RE$（$\downarrow$）。PSC (GPT-4.1) 逐字引自\cite{zhang2026psc}的表~2；PSC (Qwen3)（每格 $10$ 次运行）、GT-PSC（配对运行 $0..99$）和 CertiCount（$20$ 个设计 $\times$ $100$ 次运行）在本文测试床上评估。}
-\label{tab:rq1}
-\vspace{0.4em}
-{\footnotesize
-\setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.05}
-\begin{tabular}{llrrrrrrr}
-\toprule
-任务 & 方法 & CU & Do & ML & CS & EE & PM & 平均 \\
-\midrule
-三角形 & GT-PSC & 0.9386 & 0.8655 & 0.4137 & 1.6135 & 0.4012 & 0.9738 & 0.8677 \\
- & PSC (GPT-4.1) & \textbf{0.7939} & 0.8628 & 0.3240 & 2.9922 & 0.2914 & 0.4786 & 0.9571 \\
- & PSC (Qwen3) & 1.1349 & 1.0827 & 0.8857 & 2.4979 & 0.8934 & \multicolumn{1}{c}{---$^\dagger$} & 1.2989$^\dagger$ \\
- & CertiCount & 0.8537 & \textbf{0.6119} & \textbf{0.2296} & \textbf{1.3722} & \textbf{0.2666} & \textbf{0.2744} & \textbf{0.6014} \\
-\midrule
-度数 & GT-PSC & 0.0216 & 0.0169 & 0.0116 & \textbf{0.0249} & \textbf{0.0057} & \textbf{0.0030} & \textbf{0.0140} \\
- & PSC (GPT-4.1) & \textbf{0.0174} & \textbf{0.0162} & \textbf{0.0110} & 0.0259 & 0.0070 & 0.0666 & 0.0240 \\
- & PSC (Qwen3) & 5.4178 & 23.4054 & 2.5344 & 18.4318 & 30.5186 & 104.1606 & 30.7448 \\
- & CertiCount & 0.0219 & 0.0181 & 0.0130 & 0.0253 & 0.0084 & 0.0055 & 0.0154 \\
-\midrule
-2-星 & GT-PSC & 0.1408 & 0.0863 & 0.0850 & 0.2002 & 0.0499 & 0.0443 & 0.1011 \\
- & PSC (GPT-4.1) & \textbf{0.0929} & 0.0679 & 0.0563 & \textbf{0.0800} & 0.0349 & 0.3508 & 0.1138 \\
- & PSC (Qwen3) & 0.5816 & 0.4306 & 0.3686 & 0.5081 & 0.4382 & 0.8761 & 0.5339 \\
- & CertiCount & 0.0985 & \textbf{0.0608} & \textbf{0.0388} & 0.1067 & \textbf{0.0250} & \textbf{0.0074} & \textbf{0.0562} \\
-\midrule
-3-星 & GT-PSC & 0.6632 & 0.3125 & 0.2686 & 0.6120 & 0.1918 & 0.1227 & 0.3618 \\
- & PSC (GPT-4.1) & 0.7325 & 0.3816 & 0.1703 & 0.4711 & 0.2445 & 0.6904 & 0.4484 \\
- & PSC (Qwen3) & 1.1591 & 0.6915 & 0.7404 & 0.8065 & 0.8697 & 1.1177 & 0.8975 \\
- & CertiCount & \textbf{0.4195} & \textbf{0.1783} & \textbf{0.0645} & \textbf{0.2984} & \textbf{0.0402} & \textbf{0.0087} & \textbf{0.1683} \\
-\bottomrule
-\end{tabular}
-\par\vspace{2pt}
-{\centering\scriptsize $^\dagger$PSC (Qwen3) 在 PM 的三角形任务上溢出节点提示词上下文；其平均值覆盖 CU--EE（同一范围内 CertiCount 的平均值为 $0.6668$）。\par}
-}
-\end{center}
 
 \subsection{噪声感知的候选选择与迭代修复}
 \label{sec:selection}
 
-只有隐私认证并不足以防止统计退化。例如，\texttt{return comb(size(N(self)), 4)} 的 $\GS=0$，并且能通过无噪声检查（此时 $N(\texttt{self})=P$），但在 RR 假边下会严重高估。此外，有偏的低 $\GS$ 行 $N(\cdot)$ 与无偏、但 $\GS$ 更高的矩阵 $A(\cdot,\cdot)$，在不同密度区间各有优势。CertiCount 采用两种零预算的后处理仿真：
+只有隐私认证并不足以防止统计退化：例如，一个在 \texttt{j in Q} 上对 \texttt{clip(size(Q \& N(j)), 0, 1)} 求和的\textbf{三角形边}程序能够通过隐私认证，且在无噪声行上精确成立，但 RR 假边会把绝大多数指示项推向 $1$。此外，有偏的低 $\GS$ 行 $N(\cdot)$ 与无偏、但 $\GS$ 更高的矩阵 $A(\cdot,\cdot)$，在不同密度区间各有优势。CertiCount 采用两种零预算的后处理仿真：
 （1）\textbf{设计时门控}：在六张规模为 $n$ 的公开 Holme--Kim 图\cite{holme2002growing}上仿真候选（每张图 $8$ 次试验；度数 $\{4,8,16\}$ 与三元组概率 $\{0.1,0.6\}$ 相乘），丢弃几何平均 $\RE \ge 1.0$ 的任何候选（若一个都不保留，则拒绝发布），并确定预算划分；
 （2）\textbf{运行时选择}：若 $N$ 候选与 $A$ 候选共享所选划分且 $\varepsilon_2 > 0$，则在发布 $\{y_i\}$ 之后、执行 $\varepsilon_1$ 与 $\varepsilon_3$ 之前，选择器在三张期望度数为 $\max(y_i, 0)$ 的 Chung--Lu 图\cite{chung2002connected}上对二者做仿真。
 
@@ -297,25 +269,72 @@ CertiCount 只通过 \texttt{ast} 解析一个带类型的直线式 Python 子�
 \subsection{实验设置}
 \label{sec:setup}
 
-我们评估 PSC\cite{zhang2026psc}中的六个真实网络：Contiguous USA（\texttt{CU}，$n=49$）、Dolphins（\texttt{Do}，$62$）、Les Misérables（\texttt{ML}，$77$）、Ca-sandi\_auths（\texttt{CS}，$86$）、Email-Enron（\texttt{EE}，$143$）以及 \textit{C.~elegans}（\texttt{PM}，$453$）。默认预算为 $\varepsilon=2$\cite{he2025robust,zhang2026psc}，裁剪松弛 $\alpha=5$ 由在 \texttt{CU}/\texttt{Do} 上的预扫描固定。策展者使用 \texttt{Qwen3-8B}（思考模式，温度 $0.6$）。我们把\textbf{设计重复}（每格 $20$ 次合成；RQ3 中为 $30$ 次）与\textbf{噪声重复}（每个被接受的设计运行 $100$ 次；代码基线为 $1{,}000$ 次，并在种子 $0..99$ 上配对）分开，报告相对误差 $\RE = |\hat{f} - f| / \max(f, 0.001n)$\cite{imola2022communication,zhang2026psc}。
+我们评估 PSC\cite{zhang2026psc}中的六个真实网络：Contiguous USA（\texttt{CU}，$n=49$）、Dolphins（\texttt{Do}，$62$）、Les Misérables（\texttt{ML}，$77$）、Ca-sandi\_auths（\texttt{CS}，$86$）、Email-Enron（\texttt{EE}，$143$）以及 \textit{C.~elegans}（\texttt{PM}，$453$），默认节点级隐私预算为 $\varepsilon=2$\cite{he2025robust,zhang2026psc}。裁剪松弛参数 $\alpha=5$ 由专家程序在 \texttt{CU}/\texttt{Do} 上的单次预扫描固定；在 $\alpha \in \{0,2,5,10,20\}$ 范围内，该取值同样使专家 $k$-星与三角形估计器在其余四张留出图上的几何平均 $\RE$ 最小（$0.080$ 对 $0.089$--$0.210$）。策展者使用 \texttt{Qwen3-8B}（思考模式，温度 $0.6$）。我们将\textbf{设计重复}（每格 $20$ 次合成；RQ3 中为 $30$ 次）与\textbf{噪声重复}（每个被接受设计在种子 $0..99$ 上运行 $100$ 次，并与同种子的代码基线逐次配对）分开，报告相对误差 $\RE = |\hat{f} - f| / \max(f, 0.001n)$\cite{imola2022communication,zhang2026psc}。
 
-在表~\ref{tab:rq1} 中，我们将 CertiCount 与 \textbf{PSC (GPT-4.1)}\cite{zhang2026psc}（GPT-4.1 策展者，GPT-4.1-mini 节点）、骨干匹配的 \textbf{PSC (Qwen3)}（\texttt{Qwen3-8B} 策展者，\texttt{Qwen3-1.7B} 节点，每格 $10$ 次运行）以及 \textbf{GT-PSC}（对 PSC 差分隐私协议的精确 Python 执行）进行比较。对于未见子图查询（表~\ref{tab:rq4}）——\textbf{开放楔}（导出的 $2$-路径）、\textbf{高度数}（满足 $d_i \ge 3$ 的顶点）、\textbf{三角形边}（位于至少 $1$ 个三角形上的边）以及\textbf{三角形节点}（位于至少 $1$ 个三角形上的顶点）——PSC 没有预设规则，因此我们与一轮 RR 计数（\textbf{GT-Naive}）以及在相同裁剪与选择流水线下手工编写的专家 DSL 估计器（\textbf{GT-Expert}）比较。\textbf{三角形}和全部未见查询使用经过泄漏检查的\textbf{零样本语法提示}，其中不含基准范例；单原语的\textbf{度数}与 $k$-星任务则使用较早的\textbf{惯用法增强提示}，其中包含一般性的集合推导重写惯用法。
+在表~\ref{tab:rq1} 中，我们将 CertiCount 与 \textbf{GT-PSC}（PSC 差分隐私协议的精确代码执行）、骨干匹配的 \textbf{PSC (Qwen3)}\cite{zhang2026psc}（\texttt{Qwen3-8B} 策展者，\texttt{Qwen3-1.7B} 节点，每格 $10$ 次运行）以及 \textbf{GT-Certi}（在 CertiCount 裁剪与选择流水线下运行的专家 DSL 估计器）进行比较。在单提示词 RR 基线能够装入上下文窗口的代表性小型图 \texttt{CU} 与 \texttt{Do} 上，我们进一步相对裸全局 $\dhatmax$ 投影的 \textbf{GT-DSL} 扫描 $\varepsilon \in \{1.0, 1.5, 2.0, 2.5, 3.0\}$（图~\ref{fig:eps}），并测试两类未见子图查询（表~\ref{tab:rq4}）：\textbf{开放楔}（诱导 $2$-路径）与\textbf{高度数}（$d_i \ge 3$ 的顶点），对比精确一轮 RR（\textbf{GT-Naive}）、在一轮 RR 图上直接计数的单智能体 \textbf{Naive (Qwen3)}（每格 $20$ 次运行）与 \textbf{GT-Certi}。全部任务统一使用经过泄漏检查、不含基准范例的\textbf{零样本语法提示}。
 
 \subsection{RQ1：效用、可扩展性与节点隐私审计}
 \label{sec:rq1}
 
-表~\ref{tab:rq1} 表明，CertiCount 的合成接受率较高（各格为 $80\%$--$100\%$）。相对骨干匹配的 \textbf{PSC (Qwen3)}，平均 $\RE$ 最多降低三个数量级；相对 \textbf{PSC (GPT-4.1)}，在全部四项任务上降低 $1.6\times$--$2.7\times$。关键之处在于，两种范式随图规模 $n$ 的变化方向相反。在 CertiCount 的确定性执行下，各节点独立的拉普拉斯噪声以 $O(\sqrt{n})$ 聚合，而真实计数超线性增长，因此较大网络（\texttt{EE}、\texttt{PM}）上的 $\RE$ 急剧下降\cite{imola2021locally}。相反，多智能体 LLM 执行随着 $n$ 变差，因为更稠密的邻居列表加长了节点提示词：在 \texttt{PM} 的\textbf{度数}任务上，同噪声误差分解表明，差分隐私机制本身只带来 $0.0033$ 的 $\RE$，而节点 LLM 的误计把误差膨胀到超过 $10^2$；在 \texttt{PM} 的\textbf{三角形}任务上，序列化后的邻居列表溢出了节点上下文窗口。
+\begin{table}[htbp]
+\centering
+\caption{六个数据集上 $\varepsilon=2$ 时的平均相对误差 $\RE$（$\downarrow$）：代码基线 GT-PSC 与 GT-Certi（运行 $0..99$）、PSC (Qwen3)（每格 $10$ 次运行）以及 CertiCount（$20$ 次合成 $\times$ 每个被接受设计 $100$ 次配对运行，各格接受率 $80\%$--$100\%$）。粗体表示 LLM 方法中的最低 $\RE$。}
+\label{tab:rq1}
+{\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{llrrrrrrr}
+\toprule
+任务 & 方法 & CU & Do & ML & CS & EE & PM & 平均 \\
+\midrule
+ & GT-PSC & 0.0216 & 0.0169 & 0.0116 & 0.0249 & 0.0057 & 0.0030 & 0.0140 \\
+\raisebox{-1.2ex}[0pt][0pt]{度数} & PSC (Qwen3) & 5.4178 & 23.4054 & 2.5344 & 18.4318 & 30.5186 & 104.1606 & 30.7448 \\
+ & GT-Certi & 0.0216 & 0.0169 & 0.0116 & 0.0249 & 0.0057 & 0.0030 & 0.0140 \\
+ & CertiCount & \textbf{0.0217} & \textbf{0.0178} & \textbf{0.0126} & \textbf{0.0252} & \textbf{0.0086} & \textbf{0.0045} & \textbf{0.0151} \\
+\midrule
+ & GT-PSC & 0.1408 & 0.0863 & 0.0850 & 0.2002 & 0.0499 & 0.0443 & 0.1011 \\
+\raisebox{-1.2ex}[0pt][0pt]{2-星} & PSC (Qwen3) & 0.5816 & 0.4306 & 0.3686 & 0.5081 & 0.4382 & 0.8761 & 0.5339 \\
+ & GT-Certi & 0.0985 & 0.0608 & 0.0388 & 0.1067 & 0.0250 & 0.0074 & 0.0562 \\
+ & CertiCount & \textbf{0.0985} & \textbf{0.0608} & \textbf{0.0388} & \textbf{0.1067} & \textbf{0.0250} & \textbf{0.0074} & \textbf{0.0562} \\
+\midrule
+ & GT-PSC & 0.6632 & 0.3125 & 0.2686 & 0.6120 & 0.1918 & 0.1227 & 0.3618 \\
+\raisebox{-1.2ex}[0pt][0pt]{3-星} & PSC (Qwen3) & 1.1591 & 0.6915 & 0.7404 & 0.8065 & 0.8697 & 1.1177 & 0.8975 \\
+ & GT-Certi & 0.4195 & 0.1783 & 0.0645 & 0.2984 & 0.0402 & 0.0087 & 0.1683 \\
+ & CertiCount & \textbf{0.4195} & \textbf{0.1783} & \textbf{0.0645} & \textbf{0.2984} & \textbf{0.0402} & \textbf{0.0087} & \textbf{0.1683} \\
+\midrule
+ & GT-PSC & 0.9386 & 0.8655 & 0.4137 & 1.6135 & 0.4012 & 0.9738 & 0.8677 \\
+\raisebox{-1.2ex}[0pt][0pt]{三角形} & PSC (Qwen3) & 1.1349 & 1.0827 & 0.8857 & 2.4979 & 0.8934 & \multicolumn{1}{c}{---$^\dagger$} & 1.2989$^\dagger$ \\
+ & GT-Certi & 0.5233 & 0.4185 & 0.1545 & 0.8204 & 0.2625 & 0.1263 & 0.3842 \\
+ & CertiCount & \textbf{0.8537} & \textbf{0.6119} & \textbf{0.2296} & \textbf{1.3722} & \textbf{0.2666} & \textbf{0.2744} & \textbf{0.6014} \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\centering\scriptsize $^\dagger$PSC (Qwen3) 在 PM 的三角形任务上溢出节点上下文，其平均值只覆盖 CU--EE（该范围内 CertiCount 的平均值为 $0.6668$）。度数上 GT-PSC 与 GT-Certi 逐次相同。\par}
+}
+\end{table}
+
+表~\ref{tab:rq1} 表明，相对 \textbf{PSC (Qwen3)}，CertiCount 将平均 $\RE$ 降低了 $1.9\times$（三角形）至三个数量级（度数）；相对 \textbf{GT-PSC}，在 $k$-星与三角形上降低 $1.4\times$--$2.1\times$。随图规模 $n$ 增大，CertiCount 各节点独立的拉普拉斯噪声按 $O(\sqrt{n})$ 聚合，因此大网络（\texttt{EE}、\texttt{PM}）上的 $\RE$ 显著下降\cite{imola2021locally}；而多智能体 LLM 执行随提示词变长而退化：在 \texttt{PM} \textbf{度数}上，同噪声分解显示 DP 噪声仅贡献 $0.0033$ 的 $\RE$，节点 LLM 误计则将误差推高至 $10^2$ 以上；在 \texttt{PM} \textbf{三角形}上更直接溢出节点上下文。在 \texttt{CU} 与 \texttt{Do} 的 $\varepsilon \in [1,3]$ 扫描中（图~\ref{fig:eps}），CertiCount 的 $\RE$ 在全部八个子图中随 $\varepsilon$ 单调下降：除 \texttt{Do}-\textbf{三角形}的 $\varepsilon=1$ 单点外（$2.36$ 对 $1.83$，处于 \textbf{PSC} 仅 $10$ 次运行的宽方差区间内），其余各点均优于在\textbf{度数}上剧烈波动的 \textbf{PSC (Qwen3)}；在两种 $k$-星的全部预算及\textbf{三角形} $\varepsilon \ge 1.5$ 上优于 \textbf{GT-PSC} 与裸 \textbf{GT-DSL}；在\textbf{度数}上与 \textbf{GT-PSC} 的差距不超过 $0.014$（$\varepsilon \ge 1.5$ 时 $\le 0.007$）。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_eps_sweep_zh.pdf}
+\caption{\texttt{CU} 与 \texttt{Do} 上在 $\varepsilon \in [1,3]$ 范围内的平均相对误差 $\RE$（对数坐标）。CertiCount 将 $\varepsilon=2$ 下被接受的设计固定发布模式重跑；\textbf{GT-DSL} 运行不含逐节点裁剪 $D_i$ 与运行时选择的裸全局 $\dhatmax$ 投影参考程序（因此在度数和两种 $k$-星上与 \textbf{GT-PSC} 重合，不同于表~\ref{tab:rq1} 中的 \textbf{GT-Certi}）。}
+\label{fig:eps}
+\end{figure}
+
+\parhead{从多样程序产生相同估计。}
+$k$-星仅需私有度数，而\textbf{三角形}必须读取邻居间的边。在\textbf{度数}任务上，专家程序 \texttt{return size(P)} 不读取边发布（$\GS=1$，全部预算分配给 $\varepsilon_3$），每次运行都与 \textbf{GT-PSC} 完全一致；CertiCount 略高仅因为 $120$ 个设计中有 $34$ 个多写了冗余的 \texttt{project(P, D)}。在 $k$-星上，CertiCount 与 \textbf{GT-Certi} 逐位相同：无噪声语义检查仅放行等价于 $\binom{d_i}{k}$ 的程序，而敏感度紧致性拒绝了 $126$ 份 $\GS$ 随 $n$ 增长的未投影草稿。3-星被接受的 $119$ 个设计涵盖 $58$ 种不同程序（仅 $8$ 份与专家代码逐字相同），但由于共享相同的 $\GS$、预算划分与随机种子，每次估计完全重合（2-星在 $119$ 个设计中有 $59$ 种不同程序）。在\textbf{三角形}上，$110$ 个被接受设计（$86$ 种不同程序）无一逐字照搬专家代码，但其中 $80$ 个给出了完全相同的矩阵估计；其与 \textbf{GT-Certi} 的差距（$0.60$ 对 $0.38$）源于发布覆盖率：$73$ 个设计仅认证了矩阵模式，无法在 \texttt{CU}/\texttt{Do} 上切换至含噪行。
 
 \parhead{审计节点隐私与归因效用增益。}
-黑盒节点执行还会打破名义上的 LDP 保证。在 \texttt{PM} 的\textbf{度数}任务（$\GS=1, \varepsilon_3=2$）上，我们用 Clopper--Pearson 下界\cite{jagielski2020auditing}（每侧 $300$--$500$ 次新试验，Bonferroni 校正，$\alpha=0.05$）审计 $60$ 个按度数分层的节点。结果确认：\texttt{Qwen3-1.7B} 在 $31/60$ 个节点上、\texttt{Qwen3-8B} 在 $15/60$ 个节点上出现经验 $\varepsilon_3$ 违规（随机下标对照分别为 $7/60$ 和 $4/60$；分层比例并不是全图比率），而 CertiCount 的解释器为 $0/20$。关于机制归因：CertiCount 相对 \textbf{GT-PSC} 的 $k$-星增益，来自用逐节点边裁剪\cite{imola2022communication}替换全局 $\dhatmax$ 投影，从而为低度数节点收紧 $\binom{D_i-1}{k-1}$；在\textbf{度数}（$\GS=1$）上，偶发的度数投影引入轻微截断偏差，使 CertiCount 略低于 \textbf{GT-PSC}。这说明其核心贡献是自动化的认证合成，而不是去超越手工代码。
+黑盒节点执行在相邻输入上出现跳变式误计时同样会打破名义 LDP 保证。在 \texttt{PM} \textbf{度数}（$\GS=1, \varepsilon_3=2$）上，基于 Bonferroni 校正的 Clopper--Pearson 审计\cite{jagielski2020auditing}对 $60$ 个按度数分层的贪婪解码节点进行检验，确认 \texttt{Qwen3-1.7B} 有过半受审节点（$31/60$）、\texttt{Qwen3-8B} 有四分之一节点（$15/60$）违规，经验隐私损失下界最高达 $4.30$；相比之下，CertiCount 的确定性解释器记录到零违规。除消除 LLM 误差外，CertiCount 相对 \textbf{GT-PSC} 的增益来自逐节点边裁剪\cite{imola2022communication}在低度数节点上收紧了 $\binom{D_i-1}{k-1}$，以及\textbf{三角形}上的无偏矩阵 $A$。
 
 \subsection{RQ2：认证的可靠性与仿真选择}
 \label{sec:rq2}
 
-\begin{center}
-\captionof{table}{认证反事实、模糊测试与故障注入。}
+\begin{table}[htbp]
+\centering
+\caption{认证反事实、模糊测试与故障注入。}
 \label{tab:rq2}
-\vspace{0.35em}
 {\footnotesize
 \setlength{\tabcolsep}{6pt}
 \renewcommand{\arraystretch}{1.08}
@@ -324,74 +343,71 @@ CertiCount 只通过 \texttt{ast} 解析一个带类型的直线式 Python 子�
 \textbf{评估套件} & \textbf{规模} & \textbf{未认证违规} & \textbf{不健全 / 不安全} \\
 \midrule
 反事实重放$^\dagger$ & 201 份可运行 & 107（53.2\%，$\ge 28.7\varepsilon_3$） & \textbf{0} \\
-端到端合成实验 & 2{,}471 稿 & 752 份可运行违规 & \textbf{0} \\
+端到端合成实验 & 6{,}557 稿 & 1{,}678 份可运行违规 & \textbf{0} \\
 差分模糊测试（$N$、$A$、节点） & 16{,}000 个程序 & --- & \textbf{0} \\
 节点证书故障注入 & 104{,}904 次检查 & --- & \textbf{0}（中位 0.03\,ms） \\
 \bottomrule
 \end{tabular}
 \par\vspace{2pt}
-{\raggedright\scriptsize $^\dagger$三角形与开放楔上的全记录子集（共 $302$ 份草稿，其中 $201$ 份在语法上可运行）。\par}
+{\centering\scriptsize $^\dagger$三角形与开放楔上的全记录子集（共 $302$ 份草稿，其中 $201$ 份在语法上可运行）。\par}
 }
-\end{center}
+\end{table}
 
-表~\ref{tab:rq2} 说明，在不可信策展者之下，静态认证是必要的。若在预设的参考敏感度下重放可运行的 LLM 草稿、而不使用 $\DeriveGS$，则超过一半的可运行草稿会违反名义 $\GS$，最坏情况下的本地隐私损失被放大到 $28\times \varepsilon_3$ 以上。相比之下，在全部 $2{,}471$ 份合成草稿，以及覆盖含噪行、无偏矩阵和逐节点模式的 $16{,}000$ 个差分模糊测试程序中，没有任何一个 $\DeriveGS$ 界被小图证伪所否定；对篡改证书做故障注入（$104{,}904$ 次节点检查）时，不安全接受次数为零，中位延迟为 $0.03$\,ms。同时，用 Holme--Kim 仿真代替无噪声接受，会丢弃受 RR 偏差影响的估计器，从而把 \texttt{PM} 上\textbf{三角形}的 $\RE$ 降低 $6\times$（$1.182 \to 0.197$）。Chung--Lu 运行时选择也能稳定挑出更好的发布：在较大的图上，较低的 $\GS$ 足以抵消 RR 偏差，因而选择 $N(\cdot)$；在较小的聚类图上，则选择无偏的 $A(\cdot,\cdot)$。
+表~\ref{tab:rq2} 说明了在不可信策展者下静态认证为何不可或缺。若在预设参考敏感度下直接重放可运行的 LLM 草稿而不调用 $\DeriveGS$，超过一半的可运行草稿会违反名义 $\GS$，最坏本地隐私损失超过 $28\varepsilon_3$。相比之下，在覆盖基准、消融、未见查询及四节点查询的全部 $6{,}557$ 份合成草稿（无 $\DeriveGS$ 时有 $1{,}678$ 份可运行草稿超出参考 $\GS$），以及覆盖含噪行、无偏矩阵和逐节点模式的 $16{,}000$ 个模糊测试程序中，小图证伪未推翻任何一个 $\DeriveGS$ 上界；针对篡改证书的 $104{,}904$ 次节点故障注入检查实现了零不安全接受，中位验证延迟仅 $0.03$\,ms。仿真同样决定统计效用：在零样本提示下汇总六个网络，对两种发布联合仿真并配合运行时选择，可将\textbf{三角形}接受率从 $52.5\%$（单发布 + 无噪声门控）提升至 $91.7\%$，同时将被接受设计的平均 $\RE$ 从 $0.631$ 降至 $0.601$；单独的无噪声门控几乎不损失产出（无门控时接受率为 $53.3\%$、$\RE$ 为 $0.655$）。在专家程序上，Chung--Lu 运行时选择同样优于仅做设计时选择（例如 \texttt{CS} \textbf{三角形}从 $1.477$ 降至 $0.873$）。
 
 \subsection{RQ3：诊断反馈在迭代合成中的作用}
 \label{sec:rq3}
 
-\begin{center}
-\includegraphics[width=0.92\textwidth]{figures/src/fig3_zh.pdf}
-\captionof{figure}{草稿预算 $k \in \{1,2,3\}$ 上的累积认证设计率（每格 $30$ 个设计）。分阶段诊断优于独立重采样和二元拒绝。}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/src/fig3_zh.pdf}
+\caption{草稿预算 $k \in \{1,2,3\}$ 上的累积认证设计率（每格 $30$ 个设计，在六个网络上汇总）。}
 \label{fig:feedback}
-\end{center}
+\end{figure}
 
-为单独考察检查器反馈如何引导合成，我们在相同的初稿提示下，于\textbf{三角形}和\textbf{三角形边}上比较三种变体（每格 $30$ 个设计，每种发布至多 $3$ 稿）：\textbf{诊断修复}（被拒草稿加上分阶段检查器诊断）、\textbf{二元拒绝}（被拒草稿加上仅有的“已拒绝”）以及\textbf{独立重采样}（不携带历史地重试）。图~\ref{fig:feedback} 显示各臂的初稿率一致，说明初始化没有偏置，其后则急剧分化。在全部六个网络上汇总（每臂 $360$ 个设计），\textbf{诊断修复}相对\textbf{独立重采样}把认证发布产出率提高 $+9.2$ 个百分点（Cochran--Mantel--Haenszel 检验 $p = 0.0039$），同时把每个已发布估计器的 LLM 调用减少 $15\%$（在\textbf{三角形边}上为 $28\%$）。相反，\textbf{二元拒绝}比\textbf{诊断修复}低 $18.3$ 个百分点（$p = 1.5\times 10^{-4}$），甚至不如无记忆的重采样：只展示失败草稿、却不指出被违反的不变量，会把 LLM 锚定在近似重复的改写上；而敏感度紧致性诊断和自身行诊断能使下一稿的阶段推进率提高一倍（$73\%$--$86\%$）。
+我们在相同的初稿提示下，于\textbf{三角形}和\textbf{三角形边}上比较三种变体（每格 $30$ 个设计，每种发布至多 $3$ 稿）：\textbf{诊断修复}（被拒草稿 + 分阶段检查器诊断）、\textbf{二元拒绝}（被拒草稿 + 仅提示“已拒绝”）以及\textbf{独立重采样}（不携带历史重试）。三臂在 $k=1$ 处的初稿率高度接近（图~\ref{fig:feedback}）。在六个网络上汇总（每臂 $360$ 个设计），\textbf{诊断修复}将被接受（放行）产出率从\textbf{独立重采样}的 $58.3\%$ 提升至 $67.5\%$（$243$ 对 $210$；Cochran--Mantel--Haenszel 检验 $p = 0.0039$），增益主要来自更难的\textbf{三角形边}查询，并将每个被接受估计器的 LLM 调用次数降低 $15\%$（\textbf{三角形边}上降低 $28\%$）。相反，\textbf{二元拒绝}降至 $51.1\%$（$184/360$），不仅显著低于\textbf{诊断修复}（$p = 6.2\times 10^{-7}$），甚至低于无记忆重采样（$p = 0.031$），因为不指明违规原因的裸拒绝会把重写锚定在此前失败草稿附近。分阶段来看，在\textbf{三角形}任务遭遇自身行或敏感度紧致性拒绝后，诊断修复下一稿通过该失败检查的比例达 $73\%$--$86\%$，而独立重采样仅为 $28\%$--$44\%$。
 
 \subsection{RQ4：向未见子图查询的泛化}
 \label{sec:rq4}
 
-\begin{center}
-\captionof{table}{零样本语法提示下，未见子图查询的平均相对误差 $\RE$（$\downarrow$）（$\varepsilon=2$，每格 $20$ 个设计 $\times$ $100$ 次运行，在种子 $0..99$ 上配对）。}
+\begin{table}[htbp]
+\centering
+\caption{\texttt{CU} 与 \texttt{Do} 上未见子图查询的平均相对误差 $\RE$（$\downarrow$）（$\varepsilon=2$；每个被接受设计配对运行 $100$ 次，共 $20$ 次合成）。粗体表示 LLM 方法中的最低 $\RE$。}
 \label{tab:rq4}
-\vspace{0.4em}
 {\footnotesize
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{8pt}
 \renewcommand{\arraystretch}{1.05}
-\begin{tabular}{llrrrrrrr}
+\begin{tabular}{llrrr}
 \toprule
-任务 & 方法 & CU & Do & ML & CS & EE & PM & 平均 \\
+任务 & 方法 & CU & Do & 平均 \\
 \midrule
-开放楔 & GT-Naive & 5.1291 & 3.8197 & 3.2747 & 15.3323 & 5.8313 & 9.6771 & 7.1773 \\
- & GT-Expert & \textbf{0.3755} & \textbf{0.2346} & \textbf{0.1590} & \textbf{0.3791} & 0.1812 & 0.0297 & \textbf{0.2265} \\
- & CertiCount & 0.7410 & 0.4184 & 0.3038 & 0.7182 & \textbf{0.1739} & \textbf{0.0292} & 0.3974 \\
+ & GT-Naive & 5.1291 & 3.8197 & 4.4744 \\
+\raisebox{-1.2ex}[0pt][0pt]{开放楔} & Naive (Qwen3)$^\dagger$ & 3.9632 & 1.1310 & 2.5471 \\
+ & GT-Certi & 0.3755 & 0.2346 & 0.3051 \\
+ & CertiCount & \textbf{0.7410} & \textbf{0.4184} & \textbf{0.5797} \\
 \midrule
-高度数 & GT-Naive & 0.1370 & 0.3187 & 0.5392 & 1.4566 & 0.1818 & 0.0486 & 0.4470 \\
- & GT-Expert & 0.1077 & 0.1143 & 0.1179 & \textbf{0.1763} & \textbf{0.0585} & \textbf{0.0281} & \textbf{0.1005} \\
- & CertiCount & \textbf{0.1075} & \textbf{0.1139} & \textbf{0.1175} & 0.1766 & 0.0602 & 0.0292 & 0.1008 \\
-\midrule
-三角形边 & GT-Naive & 0.8628 & 1.5600 & 1.1836 & 4.2415 & 1.8475 & 5.8524 & 2.5913 \\
- & GT-Expert & \textbf{0.4892} & \textbf{0.4833} & 0.4079 & \textbf{0.6340} & \textbf{0.2258} & \textbf{0.1821} & \textbf{0.4037} \\
- & CertiCount & 0.4986 & 0.5648 & \textbf{0.3739} & 0.7128 & 0.2739 & 0.1912 & 0.4359 \\
-\midrule
-三角形节点 & GT-Naive & \textbf{0.0144} & 0.3354 & 0.3451 & 0.5833 & \textbf{0.1000} & \textbf{0.0203} & 0.2331 \\
- & GT-Expert & 0.2017 & \textbf{0.2203} & 0.2322 & \textbf{0.2411} & 0.1173 & 0.0756 & \textbf{0.1814} \\
- & CertiCount & 0.2167 & 0.2408 & \textbf{0.2085} & 0.2692 & 0.1336 & 0.0743 & 0.1905 \\
+ & GT-Naive & 0.1370 & 0.3187 & 0.2279 \\
+\raisebox{-1.2ex}[0pt][0pt]{高度数} & Naive (Qwen3)$^\dagger$ & 0.1570 & 0.2883 & 0.2227 \\
+ & GT-Certi & 0.1077 & 0.1143 & 0.1110 \\
+ & CertiCount & \textbf{0.1075} & \textbf{0.1139} & \textbf{0.1107} \\
 \bottomrule
 \end{tabular}
+\par\vspace{2pt}
+{\centering\scriptsize $^\dagger$思考模式 \texttt{Qwen3-8B}（在 RR 含噪图上每格运行 $20$ 次，作答率 $100\%$）。\par}
 }
-\end{center}
+\end{table}
 
-表~\ref{tab:rq4} 在四项未见子图查询上评估零样本泛化。在\textbf{开放楔}、\textbf{高度数}和\textbf{三角形边}上，CertiCount 在每个数据集上都稳定优于 \textbf{GT-Naive}（总体平均 $\RE$ 降低 $4.4\times$--$18.1\times$），并紧贴手工编写的 \textbf{GT-Expert}；在\textbf{高度数}以及较大网络（\texttt{EE}、\texttt{PM}）上，效用几乎达到专家水平。两种边界情形说明了合成难度与差分隐私噪声结构如何共同起作用：在\textbf{三角形边}上，有界求和内部嵌套的逐邻居指示函数裁剪把合成接受率降到 $35\%$--$55\%$，但被接受的估计器与 \textbf{GT-Expert} 吻合得很紧；在\textbf{三角形节点}上（接受率 $100\%$），CertiCount 在更稀疏的网络（\texttt{Do}、\texttt{ML}、\texttt{CS}）上优于 \textbf{GT-Naive}，并降低了总体平均 $\RE$，但在 \texttt{CU}、\texttt{EE} 和 \texttt{PM} 上落后。在这三张图中，$91\%$--$98\%$ 的顶点位于三角形上，稠密的 RR 图以很小的方差就报告出大约等于 $n$ 的结果。
+表~\ref{tab:rq4} 在 \texttt{CU} 与 \texttt{Do} 上评估零样本泛化能力（每格设计接受率 $90\%$--$100\%$）。在\textbf{开放楔}上，CertiCount 在两张图上均实现 $100\%$ 接受，将平均 $\RE$ 较 \textbf{GT-Naive} 降低 $7.7\times$、较思考模式 \textbf{Naive (Qwen3)}$^\dagger$ 降低 $4.4\times$，在无任何任务示例的情况下紧贴手工专家 \textbf{GT-Certi}。在\textbf{高度数}上，被接受设计均合成出本地阈值指示器（$\GS=1$，预算全部投入 $\varepsilon_3$），使平均 $\RE$ 较两种单轮 RR 基线减半，并在两张图上追平 \textbf{GT-Certi}。进一步在四节点模式\textbf{带尾三角形}与\textbf{菱形}（\texttt{CU}/\texttt{Do}）上测试边界：静态认证分别接纳 $95\%$ 与 $65\%/50\%$ 的合成方案，而仿真门控在\textbf{带尾三角形}上选择性放行 $30\%/25\%$ 的设计（放行设计平均 $\RE$ 为 $2.63/1.50$，显著优于 \textbf{GT-Naive} 的 $5.31/4.51$），并在 $\varepsilon=2$ 强噪声下对\textbf{菱形}全部拒绝发布（与专家基线一致）。
 
 \section{结论}
 \label{sec:conclusion}
 
-本文提出 CertiCount，在 $\varepsilon$-边 LDP 下把基于 LLM 的估计器合成，与经认证的确定性节点执行解耦。公开元数据上的 DSL 合成、多阶段诊断修复、由节点重推导的敏感度证书，以及零预算仿真选择，共同消除了节点 LLM 的计数错误、上下文溢出失败和经验隐私违规，并能够泛化到未见过的子图查询。
+本文提出了 CertiCount，在 $\varepsilon$-边 LDP 下将基于 LLM 的估计器合成与经认证的确定性节点执行解耦，使互不信任的多方能够通过可核验的程序契约协同完成图计数。公开元数据上的 DSL 合成、分阶段诊断修复、由节点重推导验证的敏感度证书以及零预算仿真选择，共同消除了节点 LLM 的计数误差、上下文溢出与经验隐私违规，并展现出良好的未见子图查询泛化能力。
 
 \makeatletter
 \let\@mkboth\@gobbletwo
 \makeatother
 \bibliographystyle{IEEEtran}
-\bibliography{references}
+{\newcommand{\BIBdecl}{\setlength{\itemsep}{2pt}}\bibliography{references}}
 
 \end{document}
